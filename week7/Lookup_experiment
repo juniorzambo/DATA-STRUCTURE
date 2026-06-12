@@ -1,0 +1,154 @@
+#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <unordered_map>
+#include <map>
+#include <chrono>
+#include <random>
+#include <iomanip>
+
+using namespace std;
+using namespace chrono;
+
+const int LOOKUPS = 10000;
+
+template<typename Func>
+double measureTime(Func func)
+{
+    auto start = high_resolution_clock::now();
+
+    func();
+
+    auto end = high_resolution_clock::now();
+
+    return duration<double, micro>(end - start).count();
+}
+
+int main()
+{
+    vector<int> sizes =
+    {
+        10000,
+        50000,
+        100000,
+        500000,
+        1000000
+    };
+
+    random_device rd;
+    mt19937 gen(rd());
+
+    cout << left
+         << setw(12) << "N"
+         << setw(20) << "Binary(us)"
+         << setw(20) << "Map BST(us)"
+         << setw(20) << "Hash(us)"
+         << endl;
+
+    cout << string(72, '-') << endl;
+
+    for (int n : sizes)
+    {
+        vector<int> data;
+        data.reserve(n);
+
+        uniform_int_distribution<int> valueDist(1, n * 10);
+
+        for (int i = 0; i < n; i++)
+        {
+            data.push_back(valueDist(gen));
+        }
+
+        vector<int> sortedVector = data;
+        sort(sortedVector.begin(), sortedVector.end());
+
+        map<int, int> bstMap;
+        unordered_map<int, int> hashMap;
+
+        for (int value : data)
+        {
+            bstMap[value] = value;
+            hashMap[value] = value;
+        }
+
+        vector<int> lookupValues;
+        lookupValues.reserve(LOOKUPS);
+
+        uniform_int_distribution<int> lookupDist(0, n - 1);
+
+        for (int i = 0; i < LOOKUPS; i++)
+        {
+            lookupValues.push_back(
+                data[lookupDist(gen)]
+            );
+        }
+
+        double binaryTime =
+            measureTime([&]()
+            {
+                for (int key : lookupValues)
+                {
+                    auto it =
+                        lower_bound(
+                            sortedVector.begin(),
+                            sortedVector.end(),
+                            key);
+
+                    (void)it;
+                }
+            });
+
+        double bstTime =
+            measureTime([&]()
+            {
+                for (int key : lookupValues)
+                {
+                    auto it = bstMap.find(key);
+                    (void)it;
+                }
+            });
+
+        double hashTime =
+            measureTime([&]()
+            {
+                for (int key : lookupValues)
+                {
+                    auto it = hashMap.find(key);
+                    (void)it;
+                }
+            });
+
+        cout << left
+             << setw(12) << n
+             << setw(20) << fixed << setprecision(4)
+             << binaryTime / LOOKUPS
+             << setw(20)
+             << bstTime / LOOKUPS
+             << setw(20)
+             << hashTime / LOOKUPS
+             << endl;
+    }
+
+    cout << "\n\nANALYSIS\n";
+    cout << "--------------------------------------------------\n";
+
+    cout << "Binary search and std::map lookups both depend on "
+         << "logarithmic structures. As the dataset grows, the "
+         << "search path becomes slightly longer, so lookup time "
+         << "increases gradually.\n\n";
+
+    cout << "std::map is implemented as a self-balancing "
+         << "Red-Black Tree, giving O(log n) search complexity.\n\n";
+
+    cout << "Binary search on a sorted vector is also O(log n), "
+         << "which explains why its lookup time grows at a similar "
+         << "rate.\n\n";
+
+    cout << "The hash table uses hashing to jump directly to the "
+         << "bucket where the key should be stored. Average lookup "
+         << "time is O(1), so performance remains nearly constant "
+         << "even when the number of stored elements increases "
+         << "dramatically.\n";
+
+    return 0;
+}

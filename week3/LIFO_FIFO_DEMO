@@ -1,0 +1,62 @@
+#include <iostream>
+#include <stack>
+#include <queue>
+#include <vector>
+#include <string>
+using namespace std;
+
+int main() {
+    vector<string> tasks = {"Email A","Email B","Report","Email C","Bug Fix","Meeting Notes","Email D","Review"};
+
+    cout << "Arrival Order:\n";
+    for (auto &t : tasks) cout << t << " ";
+    cout << "\n\n";
+
+    // LIFO
+    stack<string> st;
+    for (auto &t : tasks) st.push(t);
+    cout << "LIFO Processing Order:\n";
+    while (!st.empty()) {
+        cout << st.top() << " ";
+        st.pop();
+    }
+    cout << "\n\n";
+
+    // FIFO
+    queue<string> q;
+    for (auto &t : tasks) q.push(t);
+    cout << "FIFO Processing Order:\n";
+    while (!q.empty()) {
+        cout << q.front() << " ";
+        q.pop();
+    }
+    cout << "\n\n";
+
+    // Interleaved arrival
+    stack<string> st2;
+    queue<string> q2;
+    cout << "Interleaved LIFO:\n";
+    for (int i=0;i<tasks.size();i++) {
+        st2.push(tasks[i]);
+        if ((i+1)%3==0 && !st2.empty()) {
+            cout << st2.top() << " ";
+            st2.pop();
+        }
+    }
+    while (!st2.empty()) { cout << st2.top() << " "; st2.pop(); }
+    cout << "\n";
+
+    cout << "Interleaved FIFO:\n";
+    for (int i=0;i<tasks.size();i++) {
+        q2.push(tasks[i]);
+        if ((i+1)%3==0 && !q2.empty()) {
+            cout << q2.front() << " ";
+            q2.pop();
+        }
+    }
+    while (!q2.empty()) { cout << q2.front() << " "; q2.pop(); }
+    cout << "\n";
+
+    cout << "\nObservation: LIFO favors recency—last arrivals are handled first, useful for urgent tasks. "
+         << "FIFO ensures fairness—first arrivals are processed first, ideal for queues like emails or customer service.\n";
+}

@@ -1,0 +1,22 @@
+#include <bits/stdc++.h>
+using namespace std;
+using namespace chrono;
+
+long long comparisons=0;
+
+void bubbleDown(vector<int>& arr,int n,int i){
+    int largest=i;
+    int l=2*i+1,r=2*i+2;
+    if(l<n){comparisons++; if(arr[l]>arr[largest]) largest=l;}
+    if(r<n){comparisons++; if(arr[r]>arr[largest]) largest=r;}
+    if(largest!=i){
+        swap(arr[i],arr[largest]);
+        bubbleDown(arr,n,largest);
+    }
+}
+
+void heapSort(vector<int>& arr){
+    int n=arr.size();
+    for(int i=n/2-1;i>=0;i--) bubbleDown(arr,n,i);
+    for(int i=n-1;i>0;i--){
+        swap(arr[0],arr

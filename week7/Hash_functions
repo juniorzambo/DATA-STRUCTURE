@@ -1,0 +1,97 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <random>
+#include <iomanip>
+
+using namespace std;
+
+const int TABLE_SIZE = 101;
+
+/*=====================================================
+    INTEGER HASH FUNCTIONS
+=====================================================*/
+
+int moduloHash(int key, int tableSize)
+{
+    return key % tableSize;
+}
+
+int multiplicativeHash(int key, int tableSize)
+{
+    unsigned int hash =
+        static_cast<unsigned int>(key) * 2654435761u;
+
+    return hash % tableSize;
+}
+
+int bitMixHash(int key, int tableSize)
+{
+    unsigned int hash =
+        ((unsigned int)key >> 16) ^ key;
+
+    return hash % tableSize;
+}
+
+/*=====================================================
+    STRING HASH FUNCTIONS
+=====================================================*/
+
+int asciiSumHash(const string& str, int tableSize)
+{
+    int sum = 0;
+
+    for(char c : str)
+        sum += c;
+
+    return sum % tableSize;
+}
+
+int polynomialHash(const string& str, int tableSize)
+{
+    long long hash = 0;
+    long long power = 1;
+
+    for(char c : str)
+    {
+        hash = (hash + (c * power)) % tableSize;
+        power = (power * 31) % tableSize;
+    }
+
+    return (int)hash;
+}
+
+/*=====================================================
+    HASH TABLE ANALYSIS
+=====================================================*/
+
+struct Stats
+{
+    int collisions;
+    int maxChainLength;
+};
+
+Stats analyzeTable(const vector<int>& table)
+{
+    Stats result;
+
+    result.collisions = 0;
+    result.maxChainLength = 0;
+
+    for(int count : table)
+    {
+        if(count > 1)
+            result.collisions++;
+
+        if(count > result.maxChainLength)
+            result.maxChainLength = count;
+    }
+
+    return result;
+}
+
+/*=====================================================
+    RANDOM INTEGER TEST
+=====================================================*/
+
+void test

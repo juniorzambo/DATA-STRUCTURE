@@ -1,0 +1,183 @@
+#include <iostream>
+#include <stack>
+#include <string>
+#include <vector>
+#include <cassert>
+
+using namespace std;
+
+// ========== ArrayStack Implementation ==========
+class ArrayStack {
+private:
+    vector<int> arr;
+    int topIdx;
+    int capacity;
+    
+public:
+    ArrayStack(int cap = 100) : capacity(cap), topIdx(-1) {
+        arr.resize(capacity);
+    }
+    
+    void push(int val) {
+        if (topIdx >= capacity - 1) {
+            cout << "Stack overflow!" << endl;
+            return;
+        }
+        arr[++topIdx] = val;
+    }
+    
+    int pop() {
+        if (isEmpty()) {
+            cout << "Stack underflow!" << endl;
+            return -1;
+        }
+        return arr[topIdx--];
+    }
+    
+    int top() {
+        if (isEmpty()) {
+            cout << "Stack is empty!" << endl;
+            return -1;
+        }
+        return arr[topIdx];
+    }
+    
+    bool isEmpty() {
+        return topIdx == -1;
+    }
+    
+    int size() {
+        return topIdx + 1;
+    }
+};
+
+// ========== LinkedStack Implementation ==========
+struct Node {
+    int data;
+    Node* next;
+    Node(int val) : data(val), next(nullptr) {}
+};
+
+class LinkedStack {
+private:
+    Node* topNode;
+    int sz;
+    
+public:
+    LinkedStack() : topNode(nullptr), sz(0) {}
+    
+    ~LinkedStack() {
+        while (!isEmpty()) pop();
+    }
+    
+    void push(int val) {
+        Node* newNode = new Node(val);
+        newNode->next = topNode;
+        topNode = newNode;
+        sz++;
+    }
+    
+    int pop() {
+        if (isEmpty()) {
+            cout << "Stack underflow!" << endl;
+            return -1;
+        }
+        Node* temp = topNode;
+        int val = temp->data;
+        topNode = topNode->next;
+        delete temp;
+        sz--;
+        return val;
+    }
+    
+    int top() {
+        if (isEmpty()) {
+            cout << "Stack is empty!" << endl;
+            return -1;
+        }
+        return topNode->data;
+    }
+    
+    bool isEmpty() {
+        return topNode == nullptr;
+    }
+    
+    int size() {
+        return sz;
+    }
+};
+
+// ========== Test Harness ==========
+void testBothStacks() {
+    cout << "=== Test Harness: ArrayStack vs LinkedStack ===" << endl;
+    ArrayStack arrStack(100);
+    LinkedStack linkStack;
+    
+    cout << "1. Push 1-10: ";
+    for (int i = 1; i <= 10; i++) {
+        arrStack.push(i);
+        linkStack.push(i);
+    }
+    cout << "Done" << endl;
+    
+    cout << "2. ArrayStack size: " << arrStack.size() << ", LinkedStack size: " << linkStack.size() << endl;
+    assert(arrStack.size() == 10 && linkStack.size() == 10);
+    
+    cout << "3. Pop 5 elements: ";
+    for (int i = 0; i < 5; i++) {
+        int arrVal = arrStack.pop();
+        int linkVal = linkStack.pop();
+        assert(arrVal == linkVal);
+    }
+    cout << "Done (both popped same values)" << endl;
+    
+    cout << "4. Peek top: ArrayStack=" << arrStack.top() << ", LinkedStack=" << linkStack.top() << endl;
+    assert(arrStack.top() == linkStack.top());
+    
+    cout << "5. Size after pops: ArrayStack=" << arrStack.size() << ", LinkedStack=" << linkStack.size() << endl;
+    assert(arrStack.size() == 5 && linkStack.size() == 5);
+    
+    cout << "6. Pop remaining: ";
+    while (!arrStack.isEmpty()) {
+        int arrVal = arrStack.pop();
+        int linkVal = linkStack.pop();
+        assert(arrVal == linkVal);
+    }
+    cout << "Done" << endl;
+    
+    cout << "7. Verify empty: ArrayStack=" << (arrStack.isEmpty() ? "empty" : "not empty") 
+         << ", LinkedStack=" << (linkStack.isEmpty() ? "empty" : "not empty") << endl;
+    assert(arrStack.isEmpty() && linkStack.isEmpty());
+    
+    cout << "\nALL TESTS PASSED! Both stacks produce identical outputs." << endl << endl;
+}
+
+// ========== Bracket Balancer ==========
+bool isBalanced(string expr) {
+    stack<char> s;
+    for (char c : expr) {
+        if (c == '(' || c == '[' || c == '{') {
+            s.push(c);
+        } else if (c == ')' || c == ']' || c == '}') {
+            if (s.empty()) return false;
+            char top = s.top();
+            if ((c == ')' && top != '(') || 
+                (c == ']' && top != '[') || 
+                (c == '}' && top != '{')) {
+                return false;
+            }
+            s.pop();
+        }
+    }
+    return s.empty();
+}
+
+string isBalancedWithError(string expr) {
+    stack<pair<char, int>> s;
+    for (int i = 0; i < expr.length(); i++) {
+        char c = expr[i];
+        if (c == '(' || c == '[' || c == '{') {
+            s.push({c, i});
+        } else if (c == ')' || c == ']' || c == '}') {
+            if (s.empty()) {
+                return "Error at position " + to_string(i) + ": unexpected '" + c + "' (no matching

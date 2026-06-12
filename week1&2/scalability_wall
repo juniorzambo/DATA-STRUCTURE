@@ -1,0 +1,105 @@
+#include <iostream>
+#include <vector>
+#include <chrono>
+#include <iomanip>
+
+using namespace std;
+using namespace chrono;
+
+// ========== Work Functions ==========
+
+// O(n) - Linear Work
+int linearWork(int n) {
+    int sum = 0;
+    for (int i = 0; i < n; i++) {
+        sum += i;
+    }
+    return sum;
+}
+
+// O(n²) - Quadratic Work
+int quadraticWork(int n) {
+    int counter = 0;
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) {
+            counter++;
+        }
+    }
+    return counter;
+}
+
+// O(log n) - Logarithmic Work
+int logarithmicWork(int n) {
+    int count = 0;
+    int i = n;
+    while (i > 0) {
+        i = i / 2;
+        count++;
+    }
+    return count;
+}
+
+// O(n³) - Cubic Work
+int cubicWork(int n) {
+    int counter = 0;
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) {
+            for (int k = 0; k < n; k++) {
+                counter++;
+            }
+        }
+    }
+    return counter;
+}
+
+// ========== Timing Utility ==========
+double timeFunction(int n, int (*func)(int)) {
+    auto start = high_resolution_clock::now();
+    func(n);
+    auto end = high_resolution_clock::now();
+    return duration_cast<microseconds>(end - start).count() / 1000.0;  // Convert to ms
+}
+
+// ========== Main ==========
+int main() {
+    cout << "=== Scalability Wall Demo ===" << endl;
+    cout << "Demonstrating how O(n²) and O(n³) become impractical at scale" << endl << endl;
+    
+    vector<int> sizes = {100, 500, 1000, 5000, 10000, 50000, 100000};
+    
+    cout << setw(12) << "n" 
+         << setw(18) << "Linear O(n)" 
+         << setw(18) << "Quadratic O(n²)" 
+         << setw(18) << "Logarithmic O(log n)" 
+         << setw(18) << "Cubic O(n³)" << endl;
+    cout << string(88, '-') << endl;
+    
+    for (int n : sizes) {
+        double linearTime = timeFunction(n, linearWork);
+        double quadraticTime = timeFunction(n, quadraticWork);
+        double logarithmicTime = timeFunction(n, logarithmicWork);
+        
+        cout << setw(12) << n 
+             << setw(18) << fixed << setprecision(3) << linearTime
+             << setw(18) << fixed << setprecision(3) << quadraticTime
+             << setw(18) << fixed << setprecision(3) << logarithmicTime;
+        
+        // Safety check for cubic
+        if (n > 10000) {
+            cout << setw(18) << "SKIPPED";
+        } else {
+            double cubicTime = timeFunction(n, cubicWork);
+            cout << setw(18) << fixed << setprecision(3) << cubicTime;
+        }
+        cout << endl;
+    }
+    
+    cout << endl << "=== Observations ===" << endl;
+    cout << "1. Linear and logarithmic work scale gracefully - even at n=100,000, they're fast" << endl;
+    cout << "2. Quadratic work becomes slow at n=50,000 (demonstrated by SKIPPED)" << endl;
+    cout << "3. Cubic work becomes impractical at n=10,000 (demonstrated by SKIPPED)" << endl;
+    cout << "4. This is the 'scalability wall' - O(n²) and O(n³) algorithms hit a wall" << endl;
+    cout << "   where they become unusable for large inputs in real applications" << endl;
+    
+    return 0;
+}

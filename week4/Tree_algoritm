@@ -1,0 +1,183 @@
+#include <iostream>
+#include <queue>
+#include <vector>
+#include <algorithm>
+
+using namespace std;
+
+struct TreeNode
+{
+    int data;
+    TreeNode* left;
+    TreeNode* right;
+
+    TreeNode(int val)
+    {
+        data = val;
+        left = nullptr;
+        right = nullptr;
+    }
+};
+
+TreeNode* createNode(int val)
+{
+    return new TreeNode(val);
+}
+int height(TreeNode* node)
+{
+    if(node == nullptr)
+        return -1;
+
+    return 1 + max(
+        height(node->left),
+        height(node->right)
+    );
+}
+int countNodes(TreeNode* node)
+{
+    if(node == nullptr)
+        return 0;
+
+    return 1
+         + countNodes(node->left)
+         + countNodes(node->right);
+}
+int countLeaves(TreeNode* node)
+{
+    if(node == nullptr)
+        return 0;
+
+    if(node->left == nullptr &&
+       node->right == nullptr)
+        return 1;
+
+    return countLeaves(node->left)
+         + countLeaves(node->right);
+}
+int sumValues(TreeNode* node)
+{
+    if(node == nullptr)
+        return 0;
+
+    return node->data
+         + sumValues(node->left)
+         + sumValues(node->right);
+}
+int findMax(TreeNode* node)
+{
+    if(node == nullptr)
+        return INT_MIN;
+
+    return max(
+           node->data,
+           max(
+               findMax(node->left),
+               findMax(node->right)
+           )
+       );
+}
+bool search(TreeNode* node, int target)
+{
+    if(node == nullptr)
+        return false;
+
+    if(node->data == target)
+        return true;
+
+    return search(node->left, target)
+        || search(node->right, target);
+}
+void mirror(TreeNode* node)
+{
+    if(node == nullptr)
+        return;
+
+    swap(node->left, node->right);
+
+    mirror(node->left);
+    mirror(node->right);
+}
+bool areIdentical(TreeNode* a,
+                  TreeNode* b)
+{
+    if(a == nullptr && b == nullptr)
+        return true;
+
+    if(a == nullptr || b == nullptr)
+        return false;
+
+    return a->data == b->data
+        && areIdentical(a->left,b->left)
+        && areIdentical(a->right,b->right);
+}
+bool isBalanced(TreeNode* node)
+{
+    if(node == nullptr)
+        return true;
+
+    int leftHeight =
+        height(node->left);
+
+    int rightHeight =
+        height(node->right);
+
+    if(abs(leftHeight-rightHeight) > 1)
+        return false;
+
+    return isBalanced(node->left)
+        && isBalanced(node->right);
+}
+void printPaths(TreeNode* node,
+                vector<int>& path)
+{
+    if(node == nullptr)
+        return;
+
+    path.push_back(node->data);
+
+    if(node->left == nullptr &&
+       node->right == nullptr)
+    {
+        for(int x : path)
+            cout << x << " ";
+
+        cout << endl;
+    }
+    else
+    {
+        printPaths(node->left,path);
+        printPaths(node->right,path);
+    }
+
+    path.pop_back();
+}
+TreeNode* buildBalancedTree()
+{
+    TreeNode* root = createNode(50);
+
+    root->left = createNode(30);
+    root->right = createNode(70);
+
+    root->left->left = createNode(20);
+    root->left->right = createNode(40);
+
+    root->right->left = createNode(60);
+    root->right->right = createNode(80);
+
+    return root;
+}
+void inorder(TreeNode* node)
+{
+    if(node == nullptr)
+        return;
+
+    inorder(node->left);
+    cout << node->data << " ";
+    inorder(node->right);
+}
+TreeNode* treeA = buildBalancedTree();
+TreeNode* treeB = copyTree(treeA);
+
+cout << areIdentical(treeA,treeB);
+treeB->left->data = 999;
+cout << areIdentical(treeA,treeB);

@@ -1,0 +1,176 @@
+#include <iostream>
+#include <vector>
+#include <chrono>
+#include <iomanip>
+#include <cmath>
+
+using namespace std;
+using namespace chrono;
+
+// ========== Timing Utility ==========
+double measureTime(int n, void (*func)(int)) {
+    auto start = high_resolution_clock::now();
+    func(n);
+    auto end = high_resolution_clock::now();
+    return duration_cast<microseconds>(end - start).count();  // microseconds
+}
+
+// ========== Mystery Functions ==========
+// DO NOT READ DURING EXPERIMENT - Implementations hidden for experiment
+
+// Mystery A: O(1) - Constant time
+void mysteryA(int n) {
+    int result = n * 2 + 5;
+    for (int i = 0; i < 100; i++) {
+        result += i;
+    }
+}
+
+// Mystery B: O(log n) - Logarithmic time
+void mysteryB(int n) {
+    int count = 0;
+    int i = n;
+    while (i > 1) {
+        i = i / 2;
+        count++;
+    }
+}
+
+// Mystery C: O(n) - Linear time
+void mysteryC(int n) {
+    int sum = 0;
+    for (int i = 0; i < n; i++) {
+        sum += i;
+    }
+}
+
+// Mystery D: O(n log n) - Linearithmic time
+void mysteryD(int n) {
+    int count = 0;
+    for (int i = 0; i < n; i++) {
+        int j = n;
+        while (j > 1) {
+            j = j / 2;
+            count++;
+        }
+    }
+}
+
+// Mystery E: O(n²) - Quadratic time
+void mysteryE(int n) {
+    int counter = 0;
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) {
+            counter++;
+        }
+    }
+}
+
+// ========== Main Experiment ==========
+int main() {
+    cout << "=== Big O Detective Experiment ===" << endl;
+    cout << "Measure execution times and deduce complexity classes" << endl << endl;
+    
+    vector<int> sizes = {1000, 2000, 4000, 8000, 16000, 32000, 64000};
+    
+    // Function pointers and names
+    void (*mysteryFuncs[])(int) = {mysteryA, mysteryB, mysteryC, mysteryD, mysteryE};
+    string mysteryNames[] = {"Mystery A", "Mystery B", "Mystery C", "Mystery D", "Mystery E"};
+    
+    // Store results
+    vector<vector<double>> results(5, vector<double>(sizes.size()));
+    
+    cout << "=== Timing Results (microseconds) ===" << endl;
+    cout << setw(12) << "Input" 
+         << setw(15) << "Mystery A" 
+         << setw(15) << "Mystery B" 
+         << setw(15) << "Mystery C" 
+         << setw(15) << "Mystery D" 
+         << setw(15) << "Mystery E" << endl;
+    cout << string(82, '-') << endl;
+    
+    for (size_t s = 0; s < sizes.size(); s++) {
+        int n = sizes[s];
+        cout << setw(12) << n;
+        
+        for (int f = 0; f < 5; f++) {
+            results[f][s] = measureTime(n, mysteryFuncs[f]);
+            cout << setw(15) << fixed << setprecision(1) << results[f][s];
+        }
+        cout << endl;
+    }
+    
+    cout << endl << "=== Time Ratios (time(2n) / time(n)) ===" << endl;
+    cout << "These ratios help identify the complexity class:" << endl;
+    cout << "  Ratio ≈ 1.0  → O(1) or O(log n)" << endl;
+    cout << "  Ratio ≈ 2.0  → O(n)" << endl;
+    cout << "  Ratio ≈ 2.0-2.5 → O(n log n)" << endl;
+    cout << "  Ratio ≈ 4.0  → O(n²)" << endl;
+    cout << "  Ratio ≈ 8.0  → O(n³)" << endl;
+    cout << endl;
+    
+    cout << setw(15) << "Size Ratio" 
+         << setw(15) << "Mystery A" 
+         << setw(15) << "Mystery B" 
+         << setw(15) << "Mystery C" 
+         << setw(15) << "Mystery D" 
+         << setw(15) << "Mystery E" << endl;
+    cout << string(82, '-') << endl;
+    
+    vector<string> ratios = {"1000→2000", "2000→4000", "4000→8000", "8000→16000", "16000→32000", "32000→64000"};
+    
+    for (size_t s = 0; s < sizes.size() - 1; s++) {
+        cout << setw(15) << ratios[s];
+        
+        for (int f = 0; f < 5; f++) {
+            double ratio = results[f][s + 1] / results[f][s];
+            cout << setw(15) << fixed << setprecision(2) << ratio;
+        }
+        cout << endl;
+    }
+    
+    cout << endl << "=== Average Ratios ===" << endl;
+    cout << setw(15) << "Function" 
+         << setw(15) << "Avg Ratio" 
+         << setw(20) << "Your Guess" << endl;
+    cout << string(50, '-') << endl;
+    
+    for (int f = 0; f < 5; f++) {
+        double avgRatio = 0;
+        for (size_t s = 0; s < sizes.size() - 1; s++) {
+            avgRatio += results[f][s + 1] / results[f][s];
+        }
+        avgRatio /= (sizes.size() - 1);
+        
+        cout << setw(15) << mysteryNames[f] 
+             << setw(15) << fixed << setprecision(2) << avgRatio 
+             << setw(20) << "__________" << endl;
+    }
+    
+    cout << endl << "=== Your Guesses (fill in before reading implementations) ===" << endl;
+    cout << "Mystery A: O(__________)  [Ratio: ~1.0]" << endl;
+    cout << "Mystery B: O(__________)  [Ratio: ~1.0 but grows slightly]" << endl;
+    cout << "Mystery C: O(__________)  [Ratio: ~2.0]" << endl;
+    cout << "Mystery D: O(__________)  [Ratio: ~2.0-2.5]" << endl;
+    cout << "Mystery E: O(__________)  [Ratio: ~4.0]" << endl;
+    
+    cout << endl << "=== DO NOT READ BELOW UNTIL YOU MAKE YOUR GUESSES ===" << endl;
+    cout << string(60, '=') << endl;
+    cout << endl << "=== Implementation Reveals ===" << endl;
+    cout << "Mystery A: O(1) - Constant time (fixed 100 iterations)" << endl;
+    cout << "Mystery B: O(log n) - Logarithmic (halving each iteration)" << endl;
+    cout << "Mystery C: O(n) - Linear (single loop)" << endl;
+    cout << "Mystery D: O(n log n) - Linearithmic (loop + halving)" << endl;
+    cout << "Mystery E: O(n²) - Quadratic (nested loops)" << endl;
+    
+    cout << endl << "=== Analysis Questions ===" << endl;
+    cout << "1. Which function was hardest to identify? Why?" << endl;
+    cout << "2. Were any ratios misleading? Explain." << endl;
+    cout << "3. For O(1) vs O(log n), both have ratio ≈ 1.0. How did you distinguish?" << endl;
+    cout << "4. If your guess was wrong for any function, explain why:" << endl;
+    cout << "   - Was the data noisy?" << endl;
+    cout << "   - Was n too small for asymptotic behavior to dominate?" << endl;
+    cout << "   - Were constant factors misleading?" << endl;
+    
+    return 0;
+}

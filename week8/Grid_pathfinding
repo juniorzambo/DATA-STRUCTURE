@@ -1,0 +1,164 @@
+#include <algorithm>
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <random>
+#include <chrono>
+#include <iomanip>
+using namespace std;
+using namespace std::chrono;
+
+// 3. BFS shortest path on grid with parent reconstruction
+int shortestPath(vector<vector<int>>& grid, pair<int,int> start, pair<int,int> end,
+                  vector<vector<pair<int,int>>>& parent) {
+    int rows = grid.size(), cols = grid[0].size();
+    vector<vector<int>> dist(rows, vector<int>(cols, -1));
+    parent.assign(rows, vector<pair<int,int>>(cols, {-1,-1}));
+
+    if (grid[start.first][start.second] == 1 || grid[end.first][end.second] == 1)
+        return -1;
+
+    queue<pair<int,int>> q;
+    dist[start.first][start.second] = 0;
+    q.push(start);
+
+    int dr[] = {-1,1,0,0};
+    int dc[] = {0,0,-1,1};
+
+    while (!q.empty()) {
+        auto [r,c] = q.front(); q.pop();
+        if (r == end.first && c == end.second) break;
+        for (int d = 0; d < 4; d++) {
+            int nr = r+dr[d], nc = c+dc[d];
+            if (nr>=0 && nr<rows && nc>=0 && nc<cols &&
+                grid[nr][nc]==0 && dist[nr][nc]==-1) {
+                dist[nr][nc] = dist[r][c]+1;
+                parent[nr][nc] = {r,c};
+                q.push({nr,nc});
+            }
+        }
+    }
+    return dist[end.first][end.second];
+}
+
+vector<pair<int,int>> reconstructPath(vector<vector<pair<int,int>>>& parent, pair<int,int> start, pair<int,int> end) {
+    vector<pair<int,int>> path;
+    if (parent[end.first][end.second] == make_pair(-1,-1) && start != end) return path;
+    pair<int,int> cur = end;
+    while (cur != make_pair(-1,-1)) {
+        path.push_back(cur);
+        if (cur == start) break;
+        cur = parent[cur.first][cur.second];
+    }
+    reverse(path.begin(), path.end());
+    return path;
+}
+
+// 4. Print grid with path marked
+void printGrid(vector<vector<int>>& grid, vector<pair<int,int>>& path, pair<int,int> start, pair<int,int> end) {
+    int rows = grid.size(), cols = grid[0].size();
+    vector<vector<char>> disp(rows, vector<char>(cols, '.'));
+    for (int r=0;r<rows;r++) for (int c=0;c<cols;c++) if (grid[r][c]==1) disp[r][c]='#';
+    for (auto& p : path) disp[p.first][p.second] = '*';
+    disp[start.first][start.second] = 'S';
+    disp[end.first][end.second] = 'E';
+
+    for (int r=0;r<rows;r++) {
+        for (int c=0;c<cols;c++) cout << disp[r][c] << ' ';
+        cout << "\n";
+    }
+}
+
+int main() {
+    // 2. Hard-coded 10x10 maze, start (0,0), end (9,9), 20 walls
+    int N = 10;
+    vector<vector<int>> maze(N, vector<int>(N, 0));
+    vector<pair<int,int>> walls = {
+        {0,3},{1,3},{2,3},{3,3},{4,3},
+        {4,4},{4,5},{4,6},{4,7},
+        {6,1},{6,2},{6,3},{6,4},{6,5},
+        {2,6},{2,7},{2,8},
+        {8,5},{8,6},{8,7}
+    };
+    for (auto& w : walls) maze[w.first][w.second] = 1;
+
+    pair<int,int> start = {0,0}, end = {9,9};
+
+    cout << "=== 10x10 Maze (20 walls) ===\n";
+    vector<vector<pair<int,int>>> parent;
+    int dist = shortestPath(maze, start, end, parent);
+    vector<pair<int,int>> path = reconstructPath(parent, start, end);
+
+    printGrid(maze, path, start, end);
+    cout << "\nShortest path length (steps): " << dist << "\n";
+    cout << "Path cells (including start/end): " << path.size() << "\n";
+
+    // 5. Maze with no path
+    cout << "\n=== Maze with NO path (fully blocked) ===\n";
+    vector<vector<int>> blocked(N, vector<int>(N, 0));
+    for (int c = 0; c < N; c++) blocked[5][c] = 1; // full wall row 5
+    vector<vector<pair<int,int>>> parent2;
+    int dist2 = shortestPath(blocked, start, end, parent2);
+    cout << "shortestPath result: " << dist2 << " (expected -1)\n";
+
+    // 6. Random 50x50 grid, 25% walls, BFS (0,0) -> (49,49)
+    cout << "\n=== Random 50x50 grid (25% walls) ===\n";
+    mt19937 rng(7);
+    uniform_real_distribution<double> prob(0.0, 1.0);
+
+    int M = 50;
+    vector<vector<int>> big(M, vector<int>(M, 0));
+    for (int r=0;r<M;r++)
+        for (int c=0;c<M;c++)
+            if (prob(rng) < 0.25) big[r][c] = 1;
+    big[0][0] = 0; big[M-1][M-1] = 0;
+
+    vector<vector<pair<int,int>>> parentBig;
+    auto t1 = high_resolution_clock::now();
+    int distBig = shortestPath(big, {0,0}, {M-1,M-1}, parentBig);
+    auto t2 = high_resolution_clock::now();
+    double timeMs = duration<double, milli>(t2-t1).count();
+
+    vector<pair<int,int>> pathBig = reconstructPath(parentBig, {0,0}, {M-1,M-1});
+    cout << "Distance: " << distBig << "\n";
+    cout << "Path length: " << (distBig == -1 ? 0 : (int)pathBig.size()) << "\n";
+    cout << "BFS time: " << fixed << setprecision(4) << timeMs << " ms\n";
+
+    // 7. 100 random 50x50 mazes -> stats
+    cout << "\n=== 100 random 50x50 mazes (25% walls) ===\n";
+    int noPathCount = 0;
+    long long totalLen = 0;
+    int reachedCount = 0;
+    double totalTime = 0;
+
+    for (int trial = 0; trial < 100; trial++) {
+        vector<vector<int>> g(M, vector<int>(M, 0));
+        for (int r=0;r<M;r++)
+            for (int c=0;c<M;c++)
+                if (prob(rng) < 0.25) g[r][c] = 1;
+        g[0][0] = 0; g[M-1][M-1] = 0;
+
+        vector<vector<pair<int,int>>> par;
+        auto a = high_resolution_clock::now();
+        int d = shortestPath(g, {0,0}, {M-1,M-1}, par);
+        auto b = high_resolution_clock::now();
+        totalTime += duration<double, milli>(b-a).count();
+
+        if (d == -1) {
+            noPathCount++;
+        } else {
+            totalLen += d;
+            reachedCount++;
+        }
+    }
+
+    cout << "Mazes with no path: " << noPathCount << "/100 (" << noPathCount << "%)\n";
+    if (reachedCount > 0)
+        cout << "Average shortest path length (reachable mazes): "
+             << fixed << setprecision(2) << (double)totalLen / reachedCount << "\n";
+    else
+        cout << "Average shortest path length: N/A (no maze had a path)\n";
+    cout << "Average BFS time: " << fixed << setprecision(4) << totalTime / 100.0 << " ms\n";
+
+    return 0;
+}

@@ -1,0 +1,59 @@
+#include <bits/stdc++.h>
+using namespace std;
+using namespace chrono;
+
+long long comparisons = 0;
+
+void merge(vector<int>& arr, int l, int m, int r) {
+    int n1 = m-l+1, n2 = r-m;
+    vector<int> L(arr.begin()+l, arr.begin()+m+1);
+    vector<int> R(arr.begin()+m+1, arr.begin()+r+1);
+
+    int i=0,j=0,k=l;
+    while (i<n1 && j<n2) {
+        comparisons++;
+        if (L[i] <= R[j]) arr[k++] = L[i++];
+        else arr[k++] = R[j++];
+    }
+    while (i<n1) arr[k++] = L[i++];
+    while (j<n2) arr[k++] = R[j++];
+}
+
+void mergeSort(vector<int>& arr, int l, int r) {
+    if (l<r) {
+        int m = l+(r-l)/2;
+        mergeSort(arr,l,m);
+        mergeSort(arr,m+1,r);
+        merge(arr,l,m,r);
+    }
+}
+
+int main() {
+    vector<int> test = {38,27,43,3,9,82,10};
+    cout << "Before: "; for (int x:test) cout<<x<<" "; cout<<"\n";
+    comparisons=0;
+    mergeSort(test,0,test.size()-1);
+    cout << "After: "; for (int x:test) cout<<x<<" "; cout<<"\n";
+    cout << "Comparisons: " << comparisons << "\n";
+
+    vector<int> sorted = {1,2,3,4,5,6,7,8};
+    vector<int> reversed = {8,7,6,5,4,3,2,1};
+    comparisons=0; mergeSort(sorted,0,sorted.size()-1);
+    cout << "Sorted input comparisons: " << comparisons << "\n";
+    comparisons=0; mergeSort(reversed,0,reversed.size()-1);
+    cout << "Reverse input comparisons: " << comparisons << "\n";
+
+    vector<int> sizes = {10000,50000,100000,500000,1000000};
+    cout << "\nBenchmark:\n";
+    cout << "n\tTime(ms)\tComparisons\n";
+    for (int n:sizes) {
+        vector<int> arr(n);
+        for (int i=0;i<n;i++) arr[i]=rand();
+        comparisons=0;
+        auto start=high_resolution_clock::now();
+        mergeSort(arr,0,n-1);
+        auto end=high_resolution_clock::now();
+        auto t=duration_cast<milliseconds>(end-start).count();
+        cout<<n<<"\t"<<t<<"\t\t"<<comparisons<<"\n";
+    }
+}

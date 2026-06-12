@@ -1,0 +1,186 @@
+#include <iostream>
+#include <vector>
+#include <chrono>
+#include <random>
+#include <iomanip>
+using namespace std;
+using namespace std::chrono;
+
+// ---------------- Adjacency Matrix ----------------
+class AdjacencyMatrix {
+public:
+    int V;
+    vector<vector<int>> matrix;
+
+    AdjacencyMatrix(int v) : V(v), matrix(v, vector<int>(v, 0)) {}
+
+    void addEdge(int u, int v, bool directed = false) {
+        matrix[u][v] = 1;
+        if (!directed) matrix[v][u] = 1;
+    }
+
+    bool hasEdge(int u, int v) {
+        return matrix[u][v] == 1;
+    }
+
+    vector<int> getNeighbors(int u) {
+        vector<int> neighbors;
+        for (int v = 0; v < V; v++)
+            if (matrix[u][v]) neighbors.push_back(v);
+        return neighbors;
+    }
+
+    int getDegree(int u) {
+        int d = 0;
+        for (int v = 0; v < V; v++) d += matrix[u][v];
+        return d;
+    }
+
+    void printGraph() {
+        cout << "Adjacency Matrix:\n";
+        for (int i = 0; i < V; i++) {
+            for (int j = 0; j < V; j++) cout << matrix[i][j] << " ";
+            cout << "\n";
+        }
+    }
+};
+
+// ---------------- Adjacency List ----------------
+class AdjacencyList {
+public:
+    int V;
+    vector<vector<int>> adj;
+
+    AdjacencyList(int v) : V(v), adj(v) {}
+
+    void addEdge(int u, int v, bool directed = false) {
+        adj[u].push_back(v);
+        if (!directed) adj[v].push_back(u);
+    }
+
+    bool hasEdge(int u, int v) {
+        for (int x : adj[u]) if (x == v) return true;
+        return false;
+    }
+
+    vector<int> getNeighbors(int u) {
+        return adj[u]; // copy
+    }
+
+    int getDegree(int u) {
+        return adj[u].size();
+    }
+
+    void printGraph() {
+        cout << "Adjacency List:\n";
+        for (int i = 0; i < V; i++) {
+            cout << i << ": ";
+            for (int v : adj[i]) cout << v << " ";
+            cout << "\n";
+        }
+    }
+};
+
+int main() {
+    const int V = 8;
+    // 12 edges: mix of sparse and connected regions
+    vector<pair<int,int>> edges = {
+        {0,1},{0,2},{1,2},{1,3},{2,4},{3,4},
+        {3,5},{4,5},{4,6},{5,6},{5,7},{6,7}
+    };
+
+    AdjacencyMatrix mat(V);
+    AdjacencyList lst(V);
+    for (auto& e : edges) {
+        mat.addEdge(e.first, e.second);
+        lst.addEdge(e.first, e.second);
+    }
+
+    cout << "=== Build & Print ===\n";
+    mat.printGraph();
+    cout << "\n";
+    lst.printGraph();
+
+    // 3. Test hasEdge, getNeighbors, getDegree
+    cout << "\n=== Spot Tests ===\n";
+    cout << "Matrix hasEdge(0,2): " << mat.hasEdge(0,2) << " | List hasEdge(0,2): " << lst.hasEdge(0,2) << "\n";
+    cout << "Matrix hasEdge(0,5): " << mat.hasEdge(0,5) << " | List hasEdge(0,5): " << lst.hasEdge(0,5) << "\n";
+
+    cout << "Matrix neighbors(4): ";
+    for (int n : mat.getNeighbors(4)) cout << n << " ";
+    cout << "| List neighbors(4): ";
+    for (int n : lst.getNeighbors(4)) cout << n << " ";
+    cout << "\n";
+
+    for (int v = 0; v < V; v++) {
+        cout << "Degree(" << v << ") matrix=" << mat.getDegree(v)
+             << " list=" << lst.getDegree(v) << "\n";
+    }
+
+    // 4. Verification: check all V^2 edges
+    cout << "\n=== Verification: All V^2 edges ===\n";
+    bool mismatch = false;
+    for (int u = 0; u < V; u++) {
+        for (int v = 0; v < V; v++) {
+            if (mat.hasEdge(u,v) != lst.hasEdge(u,v)) {
+                cout << "DISCREPANCY at (" << u << "," << v << "): matrix="
+                     << mat.hasEdge(u,v) << " list=" << lst.hasEdge(u,v) << "\n";
+                mismatch = true;
+            }
+        }
+    }
+    if (!mismatch) cout << "No discrepancies found. Both representations agree on all "
+                         << V*V << " possible edges.\n";
+
+    // 5. Benchmark for sparse graphs (E = 3V)
+    cout << "\n=== Benchmark: getNeighbors for all vertices (E = 3V) ===\n";
+    cout << left << setw(10) << "V"
+         << setw(20) << "Matrix (ms)"
+         << setw(20) << "List (ms)" << "\n";
+    cout << string(50, '-') << "\n";
+
+    mt19937 rng(123);
+    vector<int> sizes = {100, 500, 1000, 5000};
+
+    for (int n : sizes) {
+        int E = 3 * n;
+        AdjacencyMatrix bm(n);
+        AdjacencyList bl(n);
+        uniform_int_distribution<int> dist(0, n-1);
+
+        for (int i = 0; i < E; i++) {
+            int u = dist(rng), v = dist(rng);
+            bm.addEdge(u, v);
+            bl.addEdge(u, v);
+        }
+
+        // Matrix timing
+        auto start = high_resolution_clock::now();
+        for (int v = 0; v < n; v++) {
+            auto nb = bm.getNeighbors(v);
+        }
+        auto end = high_resolution_clock::now();
+        double matTime = duration<double, milli>(end - start).count();
+
+        // List timing
+        start = high_resolution_clock::now();
+        for (int v = 0; v < n; v++) {
+            auto nb = bl.getNeighbors(v);
+        }
+        end = high_resolution_clock::now();
+        double listTime = duration<double, milli>(end - start).count();
+
+        cout << left << setw(10) << n
+             << setw(20) << fixed << setprecision(4) << matTime
+             << setw(20) << fixed << setprecision(4) << listTime << "\n";
+    }
+
+    cout << "\n=== Observation ===\n";
+    cout << "The adjacency list is dramatically faster for sparse graphs because getNeighbors\n"
+            "only iterates over the actual edges of a vertex (O(degree)), while the adjacency\n"
+            "matrix must scan all V cells of a row (O(V)) regardless of how many edges exist.\n"
+            "With E = 3V, the average degree is constant (~6), so the list does ~6 operations\n"
+            "per vertex while the matrix does V operations -- the gap widens as V grows.\n";
+
+    return 0;
+}

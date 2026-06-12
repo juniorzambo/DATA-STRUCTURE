@@ -1,0 +1,151 @@
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <algorithm>
+using namespace std;
+
+class Graph {
+public:
+    int numVertices;
+    vector<vector<int>> adjList;
+
+    Graph(int n) : numVertices(n), adjList(n) {}
+
+    void addEdge(int u, int v, bool directed = false) {
+        adjList[u].push_back(v);
+        if (!directed) adjList[v].push_back(u);
+    }
+
+    void printGraph() {
+        for (int i = 0; i < numVertices; i++) {
+            cout << i << ": ";
+            for (int v : adjList[i]) cout << v << " ";
+            cout << "\n";
+        }
+    }
+
+    int getDegree(int v) {
+        return adjList[v].size();
+    }
+
+    // In-degree for directed graphs
+    int getInDegree(int v) {
+        int count = 0;
+        for (int u = 0; u < numVertices; u++)
+            for (int w : adjList[u])
+                if (w == v) count++;
+        return count;
+    }
+
+    bool isConnected() {
+        vector<bool> visited(numVertices, false);
+        queue<int> q;
+        q.push(0);
+        visited[0] = true;
+        int seen = 1;
+        while (!q.empty()) {
+            int u = q.front(); q.pop();
+            for (int v : adjList[u]) {
+                if (!visited[v]) {
+                    visited[v] = true;
+                    seen++;
+                    q.push(v);
+                }
+            }
+        }
+        return seen == numVertices;
+    }
+
+    // Simple BFS-based path finder (for manual trace verification)
+    vector<int> findPath(int src, int dest) {
+        vector<int> parent(numVertices, -1);
+        vector<bool> visited(numVertices, false);
+        queue<int> q;
+        q.push(src);
+        visited[src] = true;
+        while (!q.empty()) {
+            int u = q.front(); q.pop();
+            if (u == dest) break;
+            for (int v : adjList[u]) {
+                if (!visited[v]) {
+                    visited[v] = true;
+                    parent[v] = u;
+                    q.push(v);
+                }
+            }
+        }
+        vector<int> path;
+        if (!visited[dest]) return path; // empty = no path
+        for (int cur = dest; cur != -1; cur = parent[cur]) path.push_back(cur);
+        reverse(path.begin(), path.end());
+        return path;
+    }
+};
+
+int main() {
+    cout << "=== Undirected Social Network (Friendships) ===\n\n";
+    int n = 8;
+    Graph g(n);
+
+    // 12 friendship connections among 8 users
+    vector<pair<int,int>> edges = {
+        {0,1},{0,2},{1,2},{1,3},{2,4},{3,4},
+        {3,5},{4,5},{4,6},{5,6},{5,7},{6,7}
+    };
+    for (auto& e : edges) g.addEdge(e.first, e.second, false);
+
+    cout << "Adjacency list:\n";
+    g.printGraph();
+
+    cout << "\nDegree of every vertex:\n";
+    int maxDeg = -1, maxUser = -1;
+    for (int v = 0; v < n; v++) {
+        int d = g.getDegree(v);
+        cout << "User " << v << ": degree " << d << "\n";
+        if (d > maxDeg) { maxDeg = d; maxUser = v; }
+    }
+    cout << "\nMost connected user: User " << maxUser << " with degree " << maxDeg << "\n";
+
+    cout << "\nGraph connected? " << (g.isConnected() ? "Yes" : "No") << "\n";
+
+    // 5. Manual trace: path from 0 to 7
+    cout << "\n=== Path from User 0 to User 7 ===\n";
+    vector<int> path = g.findPath(0, 7);
+    if (path.empty()) {
+        cout << "No path exists.\n";
+    } else {
+        cout << "Path: ";
+        for (size_t i = 0; i < path.size(); i++) {
+            cout << path[i];
+            if (i != path.size()-1) cout << " -> ";
+        }
+        cout << "\nLength: " << path.size() - 1 << " edges\n";
+    }
+
+    // 6. Directed version: "follows" network
+    cout << "\n=== Directed Social Network (Follows) ===\n\n";
+    Graph dg(n);
+    // Reuse same edges but as directed "follows" (u follows v)
+    vector<pair<int,int>> directedEdges = {
+        {0,1},{0,2},{1,2},{1,3},{2,4},{3,4},
+        {3,5},{4,5},{4,6},{5,6},{5,7},{6,7}
+    };
+    for (auto& e : directedEdges) dg.addEdge(e.first, e.second, true);
+
+    cout << "Adjacency list (u follows -> v):\n";
+    dg.printGraph();
+
+    cout << "\nIn-degree / Out-degree per user:\n";
+    int maxIn = -1, maxInUser = -1;
+    for (int v = 0; v < n; v++) {
+        int outDeg = dg.getDegree(v);
+        int inDeg = dg.getInDegree(v);
+        cout << "User " << v << ": in-degree(followers) = " << inDeg
+             << ", out-degree(following) = " << outDeg << "\n";
+        if (inDeg > maxIn) { maxIn = inDeg; maxInUser = v; }
+    }
+    cout << "\nUser with most followers: User " << maxInUser
+         << " with " << maxIn << " followers\n";
+
+    return 0;
+}

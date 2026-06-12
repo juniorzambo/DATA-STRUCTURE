@@ -1,0 +1,81 @@
+#include <iostream>
+#include <queue>
+#include <vector>
+#include <string>
+
+using namespace std;
+
+/*=====================================================
+    PART 1 : TASK PRIORITY SIMULATION
+=====================================================*/
+
+struct Task {
+    string name;
+    int priority;
+    int arrivalTime;
+
+    bool operator<(const Task& other) const {
+
+        if (priority == other.priority) {
+            return arrivalTime > other.arrivalTime;
+        }
+
+        return priority < other.priority;
+    }
+};
+
+/*=====================================================
+    PART 2 : K-SORTED LIST MERGE
+=====================================================*/
+
+struct MergeNode {
+    int value;
+    int listIndex;
+    int elementIndex;
+
+    bool operator>(const MergeNode& other) const {
+        return value > other.value;
+    }
+};
+
+/*=====================================================
+    MAIN
+=====================================================*/
+
+int main() {
+
+    cout << "=========================================\n";
+    cout << "PART 1 : TASK PRIORITY SIMULATION\n";
+    cout << "=========================================\n\n";
+
+    priority_queue<Task> taskQueue;
+
+    taskQueue.push({"Database Backup", 3, 1});
+    taskQueue.push({"Security Update", 9, 2});
+    taskQueue.push({"Email Processing", 2, 3});
+    taskQueue.push({"System Scan", 5, 4});
+    taskQueue.push({"Payment Request", 8, 5});
+    taskQueue.push({"Report Generation", 4, 6});
+    taskQueue.push({"Bug Fix", 7, 7});
+    taskQueue.push({"Cloud Sync", 1, 8});
+    taskQueue.push({"User Authentication", 10, 9});
+    taskQueue.push({"Log Cleanup", 5, 10});
+
+    cout << "Processing Order:\n\n";
+
+    while (!taskQueue.empty()) {
+
+        Task current = taskQueue.top();
+        taskQueue.pop();
+
+        cout << "Task: "
+             << current.name
+             << " | Priority: "
+             << current.priority
+             << " | Arrival: "
+             << current.arrivalTime
+             << endl;
+    }
+
+    cout << "\n\n=========================================\n";
+    cout <<

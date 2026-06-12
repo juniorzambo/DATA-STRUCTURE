@@ -1,0 +1,204 @@
+#include <iostream>
+
+using namespace std;
+
+class MaxHeap {
+private:
+    static const int CAPACITY = 10000;
+
+    int heap[CAPACITY];
+    int size;
+
+    void bubbleUp(int index) {
+        while (index > 0) {
+            int parent = (index - 1) / 2;
+
+            if (heap[index] > heap[parent]) {
+                swap(heap[index], heap[parent]);
+                index = parent;
+            }
+            else {
+                break;
+            }
+        }
+    }
+
+    void bubbleDown(int index) {
+        while (true) {
+            int left = 2 * index + 1;
+            int right = 2 * index + 2;
+            int largest = index;
+
+            if (left < size && heap[left] > heap[largest])
+                largest = left;
+
+            if (right < size && heap[right] > heap[largest])
+                largest = right;
+
+            if (largest != index) {
+                swap(heap[index], heap[largest]);
+                index = largest;
+            }
+            else {
+                break;
+            }
+        }
+    }
+
+public:
+    MaxHeap() {
+        size = 0;
+    }
+
+    bool isEmpty() {
+        return size == 0;
+    }
+
+    int getSize() {
+        return size;
+    }
+
+    void insert(int value) {
+        if (size >= CAPACITY) {
+            cout << "Heap is full.\n";
+            return;
+        }
+
+        heap[size] = value;
+        bubbleUp(size);
+        size++;
+    }
+
+    int peek() {
+        if (size == 0) {
+            cout << "Heap is empty.\n";
+            return -1;
+        }
+
+        return heap[0];
+    }
+
+    int extractMax() {
+        if (size == 0) {
+            cout << "Heap is empty.\n";
+            return -1;
+        }
+
+        int maxValue = heap[0];
+
+        heap[0] = heap[size - 1];
+        size--;
+
+        bubbleDown(0);
+
+        return maxValue;
+    }
+
+    void buildHeap(int arr[], int n) {
+        size = n;
+
+        for (int i = 0; i < n; i++)
+            heap[i] = arr[i];
+
+        for (int i = n / 2 - 1; i >= 0; i--)
+            bubbleDown(i);
+    }
+
+    void printHeap() {
+        cout << "[ ";
+
+        for (int i = 0; i < size; i++)
+            cout << heap[i] << " ";
+
+        cout << "]\n";
+    }
+
+    void clear() {
+        size = 0;
+    }
+};
+
+void heapSort(int arr[], int n) {
+
+    MaxHeap heap;
+
+    heap.buildHeap(arr, n);
+
+    for (int i = n - 1; i >= 0; i--) {
+        arr[i] = heap.extractMax();
+    }
+}
+
+void printArray(int arr[], int n) {
+
+    cout << "[ ";
+
+    for (int i = 0; i < n; i++)
+        cout << arr[i] << " ";
+
+    cout << "]\n";
+}
+
+int main() {
+
+    cout << "=============================\n";
+    cout << "TEST 1: INSERTION\n";
+    cout << "=============================\n";
+
+    MaxHeap heap;
+
+    int insertValues[] = {40, 20, 30, 10, 50};
+
+    for (int value : insertValues) {
+        cout << "Insert " << value << endl;
+        heap.insert(value);
+        heap.printHeap();
+    }
+
+    cout << "\nPeek = " << heap.peek() << endl;
+
+    cout << "\n=============================\n";
+    cout << "TEST 2: EXTRACT MAX\n";
+    cout << "=============================\n";
+
+    while (!heap.isEmpty()) {
+
+        cout << "Extracted: "
+             << heap.extractMax()
+             << endl;
+
+        heap.printHeap();
+    }
+
+    cout << "\n=============================\n";
+    cout << "TEST 3: BUILD HEAP\n";
+    cout << "=============================\n";
+
+    int arr1[] = {7, 3, 9, 1, 5, 2, 8};
+    int n1 = sizeof(arr1) / sizeof(arr1[0]);
+
+    heap.buildHeap(arr1, n1);
+
+    cout << "Original array:\n";
+    printArray(arr1, n1);
+
+    cout << "Heap array:\n";
+    heap.printHeap();
+
+    cout << "\n=============================\n";
+    cout << "TEST 4: HEAP SORT\n";
+    cout << "=============================\n";
+
+    int arr2[] = {38, 27, 43, 3, 9, 82, 10};
+    int n2 = sizeof(arr2) / sizeof(arr2[0]);
+
+    cout << "Before sort:\n";
+    printArray(arr2, n2);
+
+    heapSort(arr2, n2);
+
+    cout << "After sort:\n";
+    printArray(arr2, n2);
+
+    return 0;
+}

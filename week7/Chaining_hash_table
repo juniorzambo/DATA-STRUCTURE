@@ -1,0 +1,73 @@
+#include <iostream>
+#include <vector>
+#include <list>
+#include <string>
+#include <random>
+#include <iomanip>
+
+using namespace std;
+
+/*=====================================================
+    HASH NODE
+=====================================================*/
+
+struct KeyValue {
+    int key;
+    string value;
+
+    KeyValue(int k, string v)
+        : key(k), value(v) {}
+};
+
+/*=====================================================
+    PRIME UTILITIES
+=====================================================*/
+
+bool isPrime(int n)
+{
+    if(n < 2)
+        return false;
+
+    for(int i = 2; i * i <= n; i++)
+    {
+        if(n % i == 0)
+            return false;
+    }
+
+    return true;
+}
+
+int nextPrime(int n)
+{
+    while(!isPrime(n))
+        n++;
+
+    return n;
+}
+
+/*=====================================================
+    CHAINING HASH TABLE
+=====================================================*/
+
+class ChainingHashTable {
+private:
+
+    vector<list<KeyValue>> table;
+
+    int tableSize;
+    int elementCount;
+
+    int hashFunction(int key) const
+    {
+        return key % tableSize;
+    }
+
+    double loadFactor() const
+    {
+        return static_cast<double>(elementCount)
+               / tableSize;
+    }
+
+public:
+
+   

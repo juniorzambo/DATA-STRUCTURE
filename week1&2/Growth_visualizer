@@ -1,0 +1,151 @@
+#include <iostream>
+#include <vector>
+#include <iomanip>
+#include <cmath>
+#include <string>
+
+using namespace std;
+
+// ========== Growth Functions ==========
+double constant(int n) {
+    return 1.0;
+}
+
+double logarithmic(int n) {
+    if (n <= 0) return 0;
+    return log2(n);
+}
+
+double linear(int n) {
+    return n;
+}
+
+double linearithmic(int n) {
+    if (n <= 0) return 0;
+    return n * log2(n);
+}
+
+double quadratic(int n) {
+    return n * n;
+}
+
+double cubic(int n) {
+    return n * n * n;
+}
+
+double exponential(int n) {
+    if (n > 60) return 2e18;  // Prevent overflow
+    return pow(2, n);
+}
+
+// ========== Time Formatting ==========
+string formatTime(double ops) {
+    if (ops <= 0) return "0 μs";
+    
+    double microseconds = ops;
+    double milliseconds = microseconds / 1000;
+    double seconds = milliseconds / 1000;
+    double minutes = seconds / 60;
+    double hours = minutes / 60;
+    double days = hours / 24;
+    double years = days / 365.25;
+    
+    if (microseconds < 1000) {
+        return to_string((int)microseconds) + " μs";
+    } else if (milliseconds < 1000) {
+        return to_string((int)milliseconds) + " ms";
+    } else if (seconds < 60) {
+        return to_string((int)seconds) + " seconds";
+    } else if (minutes < 60) {
+        return to_string((int)minutes) + " minutes";
+    } else if (hours < 24) {
+        return to_string((int)hours) + " hours";
+    } else if (days < 365.25) {
+        return to_string((int)days) + " days";
+    } else if (years < 1e9) {
+        return to_string((int)years) + " years";
+    } else {
+        return "> age of universe";
+    }
+}
+
+// ========== Main ==========
+int main() {
+    cout << "=== Growth Function Visualizer ===" << endl;
+    cout << "Comparing how different complexity classes grow with input size" << endl << endl;
+    
+    vector<int> testValues = {1, 2, 5, 10, 20, 50, 100, 500, 1000, 10000, 100000};
+    
+    cout << "=== Operation Counts for Each Growth Function ===" << endl;
+    cout << setw(12) << "n" 
+         << setw(15) << "O(1)" 
+         << setw(15) << "O(log n)" 
+         << setw(15) << "O(n)" 
+         << setw(18) << "O(n log n)" 
+         << setw(15) << "O(n²)" 
+         << setw(15) << "O(n³)" 
+         << setw(15) << "O(2ⁿ)" << endl;
+    cout << string(120, '-') << endl;
+    
+    for (int n : testValues) {
+        cout << setw(12) << n;
+        
+        cout << setw(15) << constant(n);
+        cout << setw(15) << fixed << setprecision(2) << logarithmic(n);
+        cout << setw(15) << linear(n);
+        cout << setw(18) << linearithmic(n);
+        cout << setw(15) << quadratic(n);
+        cout << setw(15) << cubic(n);
+        
+        double expVal = exponential(n);
+        if (expVal > 1e18) {
+            cout << setw(15) << "OVERFLOW";
+        } else {
+            cout << setw(15) << fixed << setprecision(0) << expVal;
+        }
+        cout << endl;
+    }
+    
+    cout << endl << "=== Time Required (assuming 1 μs per operation) ===" << endl;
+    cout << setw(12) << "n" 
+         << setw(18) << "O(1)" 
+         << setw(18) << "O(log n)" 
+         << setw(18) << "O(n)" 
+         << setw(22) << "O(n log n)" 
+         << setw(18) << "O(n²)" 
+         << setw(18) << "O(n³)" << endl;
+    cout << string(146, '-') << endl;
+    
+    for (int n : testValues) {
+        cout << setw(12) << n;
+        
+        cout << setw(18) << formatTime(constant(n));
+        cout << setw(18) << formatTime(logarithmic(n));
+        cout << setw(18) << formatTime(linear(n));
+        cout << setw(22) << formatTime(linearithmic(n));
+        cout << setw(18) << formatTime(quadratic(n));
+        cout << setw(18) << formatTime(cubic(n));
+        cout << endl;
+    }
+    
+    cout << endl << "=== Key Observations ===" << endl;
+    cout << "1. Quadratic becomes impractical at n = 10,000:" << endl;
+    cout << "   - Operations: 100,000,000 (100 million)" << endl;
+    cout << "   - Time: ~100 seconds (1.7 minutes)" << endl;
+    cout << "   - At n = 100,000: 10 billion ops = ~3 hours!" << endl;
+    cout << endl;
+    cout << "2. Logarithmic vs Linear at n = 100,000:" << endl;
+    cout << "   - O(log n): log2(100000) ≈ 17 operations = 17 μs" << endl;
+    cout << "   - O(n): 100,000 operations = 100,000 μs = 100 ms" << endl;
+    cout << "   - Logarithmic is 100000/17 ≈ 5,882x faster!" << endl;
+    cout << endl;
+    cout << "3. Exponential (O(2ⁿ)) becomes impossible at n ≈ 60:" << endl;
+    cout << "   - 2^60 ≈ 1 quintillion operations = millions of years" << endl;
+    cout << endl;
+    cout << "4. The growth gap widens dramatically:" << endl;
+    cout << "   - At n=1: All are ~1 operation" << endl;
+    cout << "   - At n=1000: O(1)=1, O(log n)=10, O(n)=1000, O(n²)=1M, O(n³)=1B" << endl;
+    cout << "   - At n=100000: O(log n)=17 vs O(n³)=1,000,000,000,000 (1 trillion)" << endl;
+    
+    return 0;
+}

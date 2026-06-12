@@ -1,0 +1,274 @@
+#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <random>
+#include <chrono>
+#include <queue>
+
+using namespace std;
+using namespace chrono;
+
+/*=====================================================
+    BST
+=====================================================*/
+
+// COPIER ICI VOTRE CLASSE BST COMPLETE
+// insert()
+// search()
+// inorder()
+// height()
+
+/*=====================================================
+    AVL TREE
+=====================================================*/
+
+// COPIER ICI VOTRE CLASSE AVL COMPLETE
+// insert()
+// search()
+// inorder()
+// height()
+
+/*=====================================================
+    MAX HEAP
+=====================================================*/
+
+// COPIER ICI VOTRE CLASSE MAXHEAP COMPLETE
+// insert()
+// extractMax()
+// buildHeap()
+
+/*=====================================================
+    TIMER HELPER
+=====================================================*/
+
+template<typename Func>
+double measureTime(Func func)
+{
+    auto start = high_resolution_clock::now();
+
+    func();
+
+    auto end = high_resolution_clock::now();
+
+    return duration<double, milli>(end - start).count();
+}
+
+/*=====================================================
+    MAIN
+=====================================================*/
+
+int main()
+{
+    const int N = 50000;
+    const int SEARCH_COUNT = 10000;
+
+    random_device rd;
+    mt19937 gen(rd());
+
+    uniform_int_distribution<int> dist(1, 1000000);
+
+    vector<int> randomData;
+    randomData.reserve(N);
+
+    for(int i = 0; i < N; i++)
+    {
+        randomData.push_back(dist(gen));
+    }
+
+    vector<int> sortedData;
+
+    for(int i = 1; i <= N; i++)
+    {
+        sortedData.push_back(i);
+    }
+
+    vector<int> searchValues;
+
+    for(int i = 0; i < SEARCH_COUNT; i++)
+    {
+        searchValues.push_back(
+            randomData[rand() % randomData.size()]
+        );
+    }
+
+    cout << "\n====================================\n";
+    cout << "RANDOM DATA TEST\n";
+    cout << "====================================\n";
+
+    BST bstRandom;
+    AVLTree avlRandom;
+    MaxHeap heapRandom;
+
+    double bstInsertRandom =
+        measureTime([&]()
+        {
+            for(int x : randomData)
+                bstRandom.insert(x);
+        });
+
+    double avlInsertRandom =
+        measureTime([&]()
+        {
+            for(int x : randomData)
+                avlRandom.insert(x);
+        });
+
+    double heapInsertRandom =
+        measureTime([&]()
+        {
+            for(int x : randomData)
+                heapRandom.insert(x);
+        });
+
+    double bstSearchRandom =
+        measureTime([&]()
+        {
+            for(int x : searchValues)
+                bstRandom.search(x);
+        });
+
+    double avlSearchRandom =
+        measureTime([&]()
+        {
+            for(int x : searchValues)
+                avlRandom.search(x);
+        });
+
+    double heapExtractRandom =
+        measureTime([&]()
+        {
+            for(int i = 0; i < 100; i++)
+                heapRandom.extractMax();
+        });
+
+    double bstTraversalRandom =
+        measureTime([&]()
+        {
+            bstRandom.inorder();
+        });
+
+    double avlTraversalRandom =
+        measureTime([&]()
+        {
+            avlRandom.inorder();
+        });
+
+    cout << "\n====================================\n";
+    cout << "SORTED DATA TEST\n";
+    cout << "====================================\n";
+
+    BST bstSorted;
+    AVLTree avlSorted;
+    MaxHeap heapSorted;
+
+    double bstInsertSorted =
+        measureTime([&]()
+        {
+            for(int x : sortedData)
+                bstSorted.insert(x);
+        });
+
+    double avlInsertSorted =
+        measureTime([&]()
+        {
+            for(int x : sortedData)
+                avlSorted.insert(x);
+        });
+
+    double heapInsertSorted =
+        measureTime([&]()
+        {
+            for(int x : sortedData)
+                heapSorted.insert(x);
+        });
+
+    cout << "\n====================================\n";
+    cout << "COMPARISON TABLE\n";
+    cout << "====================================\n";
+
+    cout << "\nRANDOM INSERTIONS\n\n";
+
+    cout << "Structure\tInsert(ms)\tSearch(ms)\tHeight\n";
+
+    cout << "BST\t\t"
+         << bstInsertRandom << "\t\t"
+         << bstSearchRandom << "\t\t"
+         << bstRandom.height()
+         << endl;
+
+    cout << "AVL\t\t"
+         << avlInsertRandom << "\t\t"
+         << avlSearchRandom << "\t\t"
+         << avlRandom.height()
+         << endl;
+
+    cout << "Heap\t\t"
+         << heapInsertRandom << "\t\t"
+         << heapExtractRandom << "\t\t"
+         << "-"
+         << endl;
+
+    cout << "\nSORTED INSERTIONS\n\n";
+
+    cout << "Structure\tInsert(ms)\tHeight\n";
+
+    cout << "BST\t\t"
+         << bstInsertSorted
+         << "\t\t"
+         << bstSorted.height()
+         << endl;
+
+    cout << "AVL\t\t"
+         << avlInsertSorted
+         << "\t\t"
+         << avlSorted.height()
+         << endl;
+
+    cout << "Heap\t\t"
+         << heapInsertSorted
+         << "\t\t"
+         << "-"
+         << endl;
+
+    cout << "\n====================================\n";
+    cout << "TRAVERSAL TIMES\n";
+    cout << "====================================\n";
+
+    cout << "BST Inorder : "
+         << bstTraversalRandom
+         << " ms\n";
+
+    cout << "AVL Inorder : "
+         << avlTraversalRandom
+         << " ms\n";
+
+    cout << "\n====================================\n";
+    cout << "MEMORY ESTIMATE\n";
+    cout << "====================================\n";
+
+    cout << "BST Node ~= 24 bytes\n";
+    cout << "AVL Node ~= 28 bytes (extra height field)\n";
+    cout << "Heap Element ~= 4 bytes\n";
+
+    cout << "\n====================================\n";
+    cout << "ANALYSIS\n";
+    cout << "====================================\n";
+
+    cout << "1. BST performs well on random data but "
+            "degrades severely on sorted input.\n";
+
+    cout << "2. AVL maintains logarithmic height through "
+            "rotations, giving consistent search performance.\n";
+
+    cout << "3. The heap excels at priority-based operations "
+            "such as finding and removing the maximum element.\n";
+
+    cout << "4. For a general-purpose dictionary, AVL is "
+            "usually the best choice because searches remain "
+            "efficient regardless of insertion order.\n";
+
+    cout << "5. For a scheduler or priority system, a heap "
+            "is preferred because extractMax is very fast.\n";
+
+    return 0;
+}

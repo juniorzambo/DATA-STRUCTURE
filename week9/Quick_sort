@@ -1,0 +1,54 @@
+#include <bits/stdc++.h>
+using namespace std;
+using namespace chrono;
+
+long long comparisons=0, swaps=0;
+
+int partition(vector<int>& arr,int low,int high,int pivotType){
+    int pivotIndex=high;
+    if(pivotType==1){ // random
+        int r=low+rand()%(high-low+1);
+        swap(arr[r],arr[high]); swaps++;
+    } else if(pivotType==2){ // median of three
+        int mid=(low+high)/2;
+        int a=arr[low],b=arr[mid],c=arr[high];
+        int medianIndex;
+        if((a<=b && b<=c)||(c<=b && b<=a)) medianIndex=mid;
+        else if((b<=a && a<=c)||(c<=a && a<=b)) medianIndex=low;
+        else medianIndex=high;
+        swap(arr[medianIndex],arr[high]); swaps++;
+    }
+    int pivot=arr[high];
+    int i=low-1;
+    for(int j=low;j<high;j++){
+        comparisons++;
+        if(arr[j]<=pivot){
+            i++; swap(arr[i],arr[j]); swaps++;
+        }
+    }
+    swap(arr[i+1],arr[high]); swaps++;
+    return i+1;
+}
+
+void quickSort(vector<int>& arr,int low,int high,int pivotType){
+    if(low<high){
+        int pi=partition(arr,low,high,pivotType);
+        quickSort(arr,low,pi-1,pivotType);
+        quickSort(arr,pi+1,high,pivotType);
+    }
+}
+
+int main(){
+    vector<int> sizes={10000};
+    vector<string> pivots={"Last","Random","Median-of-three"};
+    for(int p=0;p<3;p++){
+        vector<int> arr(10000);
+        for(int i=0;i<10000;i++) arr[i]=rand();
+        comparisons=swaps=0;
+        auto start=high_resolution_clock::now();
+        quickSort(arr,0,arr.size()-1,p);
+        auto end=high_resolution_clock::now();
+        auto t=duration_cast<milliseconds>(end-start).count();
+        cout<<pivots[p]<<" pivot: comps="<<comparisons<<" swaps="<<swaps<<" time="<<t<<"ms\n";
+    }
+}

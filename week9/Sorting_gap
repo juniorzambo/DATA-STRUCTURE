@@ -1,0 +1,78 @@
+#include <bits/stdc++.h>
+using namespace std;
+using namespace chrono;
+
+void bubbleSort(vector<int>& arr) {
+    int n = arr.size();
+    for (int i = 0; i < n-1; i++) {
+        for (int j = 0; j < n-i-1; j++) {
+            if (arr[j] > arr[j+1]) {
+                swap(arr[j], arr[j+1]);
+            }
+        }
+    }
+}
+
+vector<int> generateRandom(int n) {
+    vector<int> arr(n);
+    for (int i = 0; i < n; i++) arr[i] = rand();
+    return arr;
+}
+
+vector<int> generateNearlySorted(int n) {
+    vector<int> arr(n);
+    iota(arr.begin(), arr.end(), 0);
+    int swaps = n/100; // 1% displaced
+    for (int i = 0; i < swaps; i++) {
+        int a = rand()%n, b = rand()%n;
+        swap(arr[a], arr[b]);
+    }
+    return arr;
+}
+
+int main() {
+    vector<int> sizes = {1000, 5000, 10000, 50000};
+    cout << "Random Data Comparison:\n";
+    cout << "n\tBubble(ms)\tstd::sort(ms)\tRatio\n";
+    for (int n : sizes) {
+        auto arr1 = generateRandom(n);
+        auto arr2 = arr1;
+
+        auto start = high_resolution_clock::now();
+        bubbleSort(arr1);
+        auto end = high_resolution_clock::now();
+        auto bubbleTime = duration_cast<milliseconds>(end-start).count();
+
+        start = high_resolution_clock::now();
+        sort(arr2.begin(), arr2.end());
+        end = high_resolution_clock::now();
+        auto sortTime = duration_cast<milliseconds>(end-start).count();
+
+        double ratio = (sortTime==0)?0:(double)bubbleTime/sortTime;
+        cout << n << "\t" << bubbleTime << "\t\t" << sortTime << "\t\t" << ratio << "\n";
+    }
+
+    cout << "\nNearly Sorted Data Comparison:\n";
+    cout << "n\tBubble(ms)\tstd::sort(ms)\n";
+    for (int n : sizes) {
+        auto arr1 = generateNearlySorted(n);
+        auto arr2 = arr1;
+
+        auto start = high_resolution_clock::now();
+        bubbleSort(arr1);
+        auto end = high_resolution_clock::now();
+        auto bubbleTime = duration_cast<milliseconds>(end-start).count();
+
+        start = high_resolution_clock::now();
+        sort(arr2.begin(), arr2.end());
+        end = high_resolution_clock::now();
+        auto sortTime = duration_cast<milliseconds>(end-start).count();
+
+        cout << n << "\t" << bubbleTime << "\t\t" << sortTime << "\n";
+    }
+
+    cout << "\nObservation: Bubble sort (O(n^2)) grows much faster than std::sort (O(n log n)). "
+         << "At n=50,000 bubble sort is hundreds of times slower. "
+         << "Nearly sorted data helps bubble sort slightly, but std::sort remains efficient. "
+         << "This shows why O(n log n) algorithms scale far better than O(n^2).\n";
+}

@@ -1,0 +1,252 @@
+#include <iostream>
+#include <queue>
+#include <climits>
+
+using namespace std;
+
+struct TreeNode
+{
+    int data;
+    TreeNode* left;
+    TreeNode* right;
+
+    TreeNode(int val)
+    {
+        data = val;
+        left = nullptr;
+        right = nullptr;
+    }
+};
+class BST
+{
+private:
+    TreeNode* root;
+
+public:
+    BST()
+    {
+        root = nullptr;
+    }
+
+    TreeNode* getRoot()
+    {
+        return root;
+    }
+
+    void insert(int val);
+    TreeNode* search(int val);
+    TreeNode* findMin();
+    TreeNode* findMax();
+
+    void inorder();
+    void preorder();
+    void postorder();
+    void levelOrder();
+
+    int height();
+    int countNodes();
+
+    bool isValidBST();
+
+private:
+    TreeNode* insert(TreeNode* node, int val);
+    TreeNode* search(TreeNode* node, int val);
+
+    TreeNode* findMin(TreeNode* node);
+    TreeNode* findMax(TreeNode* node);
+
+    void inorder(TreeNode* node);
+    void preorder(TreeNode* node);
+    void postorder(TreeNode* node);
+
+    int height(TreeNode* node);
+    int countNodes(TreeNode* node);
+
+    bool isValidBST(TreeNode* node,
+                    int minVal,
+                    int maxVal);
+};
+TreeNode* BST::insert(TreeNode* node,
+                      int val)
+{
+    if(node == nullptr)
+        return new TreeNode(val);
+
+    if(val < node->data)
+        node->left = insert(node->left,val);
+
+    else if(val > node->data)
+        node->right = insert(node->right,val);
+
+    return node;
+}void BST::insert(int val)
+{
+    root = insert(root,val);
+}
+TreeNode* BST::search(TreeNode* node,
+                      int val)
+{
+    if(node == nullptr ||
+       node->data == val)
+        return node;
+
+    if(val < node->data)
+        return search(node->left,val);
+
+    return search(node->right,val);
+}
+
+TreeNode* BST::search(int val)
+{
+    return search(root,val);
+}
+TreeNode* BST::findMin(TreeNode* node)
+{
+    while(node && node->left)
+        node = node->left;
+
+    return node;
+}
+
+TreeNode* BST::findMin()
+{
+    return findMin(root);
+}
+TreeNode* BST::findMax(TreeNode* node)
+{
+    while(node && node->right)
+        node = node->right;
+
+    return node;
+}
+
+TreeNode* BST::findMax()
+{
+    return findMax(root);
+}
+void BST::inorder(TreeNode* node)
+{
+    if(node == nullptr)
+        return;
+
+    inorder(node->left);
+    cout << node->data << " ";
+    inorder(node->right);
+}
+
+void BST::inorder()
+{
+    inorder(root);
+}
+void BST::inorder(TreeNode* node)
+{
+    if(node == nullptr)
+        return;
+
+    inorder(node->left);
+    cout << node->data << " ";
+    inorder(node->right);
+}
+
+void BST::inorder()
+{
+    inorder(root);
+}
+void BST::preorder(TreeNode* node)
+{
+    if(node == nullptr)
+        return;
+
+    cout << node->data << " ";
+    preorder(node->left);
+    preorder(node->right);
+}
+void BST::postorder(TreeNode* node)
+{
+    if(node == nullptr)
+        return;
+
+    postorder(node->left);
+    postorder(node->right);
+    cout << node->data << " ";
+}
+void BST::levelOrder()
+{
+    if(root == nullptr)
+        return;
+
+    queue<TreeNode*> q;
+    q.push(root);
+
+    while(!q.empty())
+    {
+        TreeNode* cur = q.front();
+        q.pop();
+
+        cout << cur->data << " ";
+
+        if(cur->left)
+            q.push(cur->left);
+
+        if(cur->right)
+            q.push(cur->right);
+    }
+}
+int BST::height(TreeNode* node)
+{
+    if(node == nullptr)
+        return -1;
+
+    return 1 + max(
+        height(node->left),
+        height(node->right)
+    );
+}
+
+int BST::height()
+{
+    return height(root);
+}
+int BST::countNodes(TreeNode* node)
+{
+    if(node == nullptr)
+        return 0;
+
+    return 1
+         + countNodes(node->left)
+         + countNodes(node->right);
+}
+
+int BST::countNodes()
+{
+    return countNodes(root);
+}
+bool BST::isValidBST(TreeNode* node,
+                     int minVal,
+                     int maxVal)
+{
+    if(node == nullptr)
+        return true;
+
+    if(node->data <= minVal ||
+       node->data >= maxVal)
+        return false;
+
+    return isValidBST(
+               node->left,
+               minVal,
+               node->data)
+        &&
+           isValidBST(
+               node->right,
+               node->data,
+               maxVal);
+}
+bool BST::isValidBST()
+{
+    return isValidBST(
+        root,
+        INT_MIN,
+        INT_MAX
+    );
+}

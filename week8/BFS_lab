@@ -1,0 +1,142 @@
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <algorithm>
+using namespace std;
+
+class Graph {
+public:
+    int V;
+    vector<vector<int>> adj;
+
+    Graph(int v) : V(v), adj(v) {}
+
+    void addEdge(int u, int v) {
+        adj[u].push_back(v);
+        adj[v].push_back(u);
+    }
+
+    // 2. BFS: prints visit order, distances, parents
+    void BFS(int start, vector<int>& dist, vector<int>& parent) {
+        dist.assign(V, -1);
+        parent.assign(V, -1);
+        queue<int> q;
+
+        dist[start] = 0;
+        q.push(start);
+
+        cout << "BFS visit order from " << start << ": ";
+        while (!q.empty()) {
+            int u = q.front(); q.pop();
+            cout << u << " ";
+            for (int v : adj[u]) {
+                if (dist[v] == -1) {
+                    dist[v] = dist[u] + 1;
+                    parent[v] = u;
+                    q.push(v);
+                }
+            }
+        }
+        cout << "\n";
+    }
+
+    // 3. Print shortest path from source to dest using parent array
+    void printPath(int source, int dest, const vector<int>& parent, const vector<int>& dist) {
+        if (dist[dest] == -1) {
+            cout << "Vertex " << dest << ": unreachable (distance -1)\n";
+            return;
+        }
+        vector<int> path;
+        for (int cur = dest; cur != -1; cur = parent[cur]) path.push_back(cur);
+        reverse(path.begin(), path.end());
+
+        cout << "Vertex " << dest << ": distance = " << dist[dest] << ", path = ";
+        for (size_t i = 0; i < path.size(); i++) {
+            cout << path[i];
+            if (i != path.size()-1) cout << " -> ";
+        }
+        cout << "\n";
+    }
+
+    // 6. Find all connected components via repeated BFS
+    void findAllComponents() {
+        vector<bool> visited(V, false);
+        int compId = 0;
+
+        cout << "\n=== Connected Components ===\n";
+        for (int start = 0; start < V; start++) {
+            if (visited[start]) continue;
+            compId++;
+            vector<int> component;
+            queue<int> q;
+            q.push(start);
+            visited[start] = true;
+            while (!q.empty()) {
+                int u = q.front(); q.pop();
+                component.push_back(u);
+                for (int v : adj[u]) {
+                    if (!visited[v]) {
+                        visited[v] = true;
+                        q.push(v);
+                    }
+                }
+            }
+            sort(component.begin(), component.end());
+            cout << "Component " << compId << ": { ";
+            for (int v : component) cout << v << " ";
+            cout << "}\n";
+        }
+    }
+};
+
+int main() {
+    // 1. Graph with 10 vertices and 15 edges
+    int V = 13; // 10 main + 3 disconnected (10,11,12)
+    Graph g(V);
+
+    vector<pair<int,int>> edges = {
+        {0,1},{0,2},{1,3},{2,3},{2,4},{3,5},
+        {4,5},{4,6},{5,7},{6,7},{6,8},{7,9},
+        {8,9},{1,4},{3,6}
+    };
+    for (auto& e : edges) g.addEdge(e.first, e.second);
+
+    // 5. Disconnected component: vertices 10, 11, 12
+    g.addEdge(10, 11);
+    g.addEdge(11, 12);
+    g.addEdge(10, 12);
+
+    cout << "=== Graph (10 vertices, 15 edges + disconnected component {10,11,12}) ===\n";
+
+    // 2 & 4. Run BFS from 0
+    vector<int> dist, parent;
+    g.BFS(0, dist, parent);
+
+    cout << "\nDistances from vertex 0:\n";
+    for (int v = 0; v < V; v++) {
+        cout << "  dist[" << v << "] = " << dist[v] << "\n";
+    }
+
+    cout << "\nParent array:\n";
+    for (int v = 0; v < V; v++) {
+        cout << "  parent[" << v << "] = " << parent[v] << "\n";
+    }
+
+    // 3 & 4. Shortest paths from 0 to every other vertex
+    cout << "\n=== Shortest paths from vertex 0 ===\n";
+    for (int v = 1; v < V; v++) {
+        g.printPath(0, v, parent, dist);
+    }
+
+    // 5. Verify 10, 11, 12 are unreachable
+    cout << "\n=== Verification: disconnected component ===\n";
+    for (int v : {10, 11, 12}) {
+        cout << "dist[" << v << "] = " << dist[v]
+             << (dist[v] == -1 ? "  (correctly unreachable)" : "  (ERROR: should be -1)") << "\n";
+    }
+
+    // 6. Find all components
+    g.findAllComponents();
+
+    return 0;
+}

@@ -1,0 +1,278 @@
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <stack>
+#include <algorithm>
+using namespace std;
+
+class Graph {
+public:
+    int V;
+    vector<vector<int>> adj;
+    bool directed;
+
+    Graph(int v, bool dir = false) : V(v), adj(v), directed(dir) {}
+
+    void addEdge(int u, int v) {
+        adj[u].push_back(v);
+        if (!directed) adj[v].push_back(u);
+    }
+
+    void removeEdge(int u, int v) {
+        adj[u].erase(remove(adj[u].begin(), adj[u].end(), v), adj[u].end());
+        if (!directed) adj[v].erase(remove(adj[v].begin(), adj[v].end(), u), adj[v].end());
+    }
+
+    // 2a. Recursive DFS
+    void dfsRecursiveUtil(int u, vector<bool>& visited, vector<int>& order) {
+        visited[u] = true;
+        order.push_back(u);
+        for (int v : adj[u]) {
+            if (!visited[v]) dfsRecursiveUtil(v, visited, order);
+        }
+    }
+    vector<int> dfsRecursive(int start) {
+        vector<bool> visited(V, false);
+        vector<int> order;
+        dfsRecursiveUtil(start, visited, order);
+        return order;
+    }
+
+    // 2b. Iterative DFS (using explicit stack)
+    vector<int> dfsIterative(int start) {
+        vector<bool> visited(V, false);
+        vector<int> order;
+        stack<int> st;
+        st.push(start);
+        while (!st.empty()) {
+            int u = st.top(); st.pop();
+            if (visited[u]) continue;
+            visited[u] = true;
+            order.push_back(u);
+            // push neighbors in reverse so order resembles recursive version
+            for (int i = (int)adj[u].size() - 1; i >= 0; i--) {
+                int v = adj[u][i];
+                if (!visited[v]) st.push(v);
+            }
+        }
+        return order;
+    }
+
+    // BFS for comparison, also returns parent array
+    vector<int> bfs(int start, vector<int>& dist, vector<int>& parent) {
+        dist.assign(V, -1);
+        parent.assign(V, -1);
+        vector<int> order;
+        queue<int> q;
+        dist[start] = 0;
+        q.push(start);
+        while (!q.empty()) {
+            int u = q.front(); q.pop();
+            order.push_back(u);
+            for (int v : adj[u]) {
+                if (dist[v] == -1) {
+                    dist[v] = dist[u] + 1;
+                    parent[v] = u;
+                    q.push(v);
+                }
+            }
+        }
+        return order;
+    }
+
+    // DFS path to a target (records actual traversal path, not shortest)
+    bool dfsPathUtil(int u, int target, vector<bool>& visited, vector<int>& path) {
+        visited[u] = true;
+        path.push_back(u);
+        if (u == target) return true;
+        for (int v : adj[u]) {
+            if (!visited[v]) {
+                if (dfsPathUtil(v, target, visited, path)) return true;
+            }
+        }
+        path.pop_back();
+        return false;
+    }
+    vector<int> dfsPath(int start, int target) {
+        vector<bool> visited(V, false);
+        vector<int> path;
+        dfsPathUtil(start, target, visited, path);
+        return path;
+    }
+
+    // 4. Cycle detection (undirected) via DFS
+    bool hasCycleUtil(int u, int parent, vector<bool>& visited) {
+        visited[u] = true;
+        for (int v : adj[u]) {
+            if (!visited[v]) {
+                if (hasCycleUtil(v, u, visited)) return true;
+            } else if (v != parent) {
+                return true; // back edge -> cycle
+            }
+        }
+        return false;
+    }
+    bool hasCycleDFS() {
+        vector<bool> visited(V, false);
+        for (int i = 0; i < V; i++) {
+            if (!visited[i]) {
+                if (hasCycleUtil(i, -1, visited)) return true;
+            }
+        }
+        return false;
+    }
+
+    // 6. Topological sort via DFS (for DAG)
+    void topoUtil(int u, vector<bool>& visited, stack<int>& st) {
+        visited[u] = true;
+        for (int v : adj[u]) {
+            if (!visited[v]) topoUtil(v, visited, st);
+        }
+        st.push(u);
+    }
+    vector<int> topologicalSort() {
+        vector<bool> visited(V, false);
+        stack<int> st;
+        for (int i = 0; i < V; i++) {
+            if (!visited[i]) topoUtil(i, visited, st);
+        }
+        vector<int> result;
+        while (!st.empty()) { result.push_back(st.top()); st.pop(); }
+        return result;
+    }
+};
+
+void printVec(const string& label, const vector<int>& v) {
+    cout << label << ": ";
+    for (int x : v) cout << x << " ";
+    cout << "\n";
+}
+
+int main() {
+    // 1. Same 10-vertex graph as BFS lab
+    int V = 10;
+    Graph g(V);
+    vector<pair<int,int>> edges = {
+        {0,1},{0,2},{1,3},{2,3},{2,4},{3,5},
+        {4,5},{4,6},{5,7},{6,7},{6,8},{7,9},
+        {8,9},{1,4},{3,6}
+    };
+    for (auto& e : edges) g.addEdge(e.first, e.second);
+
+    cout << "=== DFS: Recursive vs Iterative (from vertex 0) ===\n";
+    vector<int> dfsRec = g.dfsRecursive(0);
+    vector<int> dfsIter = g.dfsIterative(0);
+    printVec("Recursive DFS order", dfsRec);
+    printVec("Iterative DFS order", dfsIter);
+
+    vector<int> recSorted = dfsRec, iterSorted = dfsIter;
+    sort(recSorted.begin(), recSorted.end());
+    sort(iterSorted.begin(), iterSorted.end());
+    cout << "Same set of vertices visited? "
+         << (recSorted == iterSorted ? "Yes" : "No") << "\n";
+
+    // 3. BFS vs DFS comparison
+    cout << "\n=== BFS vs DFS from vertex 0 ===\n";
+    vector<int> dist, parent;
+    vector<int> bfsOrder = g.bfs(0, dist, parent);
+    printVec("BFS order", bfsOrder);
+    printVec("DFS order", dfsRec);
+
+    // Farthest vertex via BFS (max distance)
+    int farthest = 0;
+    for (int v = 0; v < V; v++) if (dist[v] > dist[farthest]) farthest = v;
+
+    cout << "\nFarthest vertex from 0 (by BFS distance): " << farthest
+         << " (distance = " << dist[farthest] << ")\n";
+
+    // Shortest path via BFS
+    vector<int> bfsPath;
+    for (int cur = farthest; cur != -1; cur = parent[cur]) bfsPath.push_back(cur);
+    reverse(bfsPath.begin(), bfsPath.end());
+    printVec("BFS shortest path to farthest vertex", bfsPath);
+    cout << "BFS path length: " << bfsPath.size() - 1 << " edges\n";
+
+    // DFS path to same vertex
+    vector<int> dfsP = g.dfsPath(0, farthest);
+    printVec("DFS path to same vertex", dfsP);
+    cout << "DFS path length: " << dfsP.size() - 1 << " edges\n";
+
+    cout << "\nComparison: BFS guarantees the shortest path ("
+         << bfsPath.size()-1 << " edges), while DFS's path ("
+         << dfsP.size()-1 << " edges) follows the recursion order and can be "
+         << (dfsP.size() >= bfsPath.size() ? "longer or equal" : "shorter (unexpected)")
+         << ".\n";
+
+    // 4. Add cycle: 9 -> 2
+    cout << "\n=== Cycle Detection ===\n";
+    g.addEdge(9, 2);
+    cout << "After adding edge (9,2): hasCycleDFS() = "
+         << (g.hasCycleDFS() ? "true (cycle detected)" : "false") << "\n";
+
+    // 5. Remove cycle
+    g.removeEdge(9, 2);
+    cout << "After removing edge (9,2): hasCycleDFS() = "
+         << (g.hasCycleDFS() ? "true" : "false (no cycle)") << "\n";
+    cout << "Note: the original 10-vertex graph has 15 edges on 10 vertices,\n"
+            "      i.e. more than V-1=9, so it already contains cycles even\n"
+            "      without the extra (9,2) edge. To show a clean before/after\n"
+            "      example, here is a spanning TREE of the same graph (9 edges,\n"
+            "      acyclic), then we add (9,2) to create a cycle and remove it:\n";
+
+    Graph tree(V);
+    vector<pair<int,int>> treeEdges = {
+        {0,1},{0,2},{1,3},{2,4},{3,5},{4,6},{5,7},{6,8},{7,9}
+    };
+    for (auto& e : treeEdges) tree.addEdge(e.first, e.second);
+    cout << "  Spanning tree hasCycleDFS() = "
+         << (tree.hasCycleDFS() ? "true" : "false (no cycle, as expected)") << "\n";
+    tree.addEdge(9, 2);
+    cout << "  After adding (9,2): hasCycleDFS() = "
+         << (tree.hasCycleDFS() ? "true (cycle detected)" : "false") << "\n";
+    tree.removeEdge(9, 2);
+    cout << "  After removing (9,2): hasCycleDFS() = "
+         << (tree.hasCycleDFS() ? "true" : "false (no cycle, as expected)") << "\n";
+
+    // 6. DAG: 8 vertices = course prerequisites
+    // Courses: 0=Math1, 1=Math2, 2=CS1, 3=CS2, 4=DataStructures, 5=Algorithms, 6=AI, 7=Capstone
+    cout << "\n=== Topological Sort: Course Prerequisites (DAG) ===\n";
+    Graph dag(8, true);
+    // edge u->v means "u is a prerequisite of v"
+    vector<pair<int,int>> prereqs = {
+        {0,1},   // Math1 -> Math2
+        {0,2},   // Math1 -> CS1
+        {2,3},   // CS1 -> CS2
+        {1,4},   // Math2 -> DataStructures
+        {3,4},   // CS2 -> DataStructures
+        {4,5},   // DataStructures -> Algorithms
+        {3,6},   // CS2 -> AI
+        {5,6},   // Algorithms -> AI
+        {5,7},   // Algorithms -> Capstone
+        {6,7},   // AI -> Capstone
+    };
+    for (auto& e : prereqs) dag.addEdge(e.first, e.second);
+
+    vector<string> names = {"Math1","Math2","CS1","CS2","DataStructures","Algorithms","AI","Capstone"};
+    vector<int> topo = dag.topologicalSort();
+
+    cout << "Topological order (course indices): ";
+    for (int c : topo) cout << c << " ";
+    cout << "\nTopological order (course names): ";
+    for (int c : topo) cout << names[c] << " ";
+    cout << "\n";
+
+    // Verify all prerequisites come before dependents
+    vector<int> position(8);
+    for (int i = 0; i < (int)topo.size(); i++) position[topo[i]] = i;
+
+    bool valid = true;
+    for (auto& e : prereqs) {
+        if (position[e.first] > position[e.second]) {
+            cout << "VIOLATION: " << names[e.first] << " comes after " << names[e.second] << "\n";
+            valid = false;
+        }
+    }
+    cout << "All prerequisites respected? " << (valid ? "Yes" : "No") << "\n";
+
+    return 0;
+}

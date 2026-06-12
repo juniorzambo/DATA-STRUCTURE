@@ -1,0 +1,336 @@
+#include <iostream>
+#include <stack>
+#include <string>
+#include <vector>
+#include <sstream>
+#include <cctype>
+#include <cassert>
+
+using namespace std;
+
+// ========== Helper Functions ==========
+int getPrecedence(char op) {
+    if (op == '+' || op == '-') return 1;
+    if (op == '*' || op == '/') return 2;
+    return 0;
+}
+
+bool isOperator(char c) {
+    return c == '+' || c == '-' || c == '*' || c == '/';
+}
+
+// ========== Bracket Validation ==========
+bool isValidBrackets(const string& expr) {
+    stack<char> s;
+    for (char c : expr) {
+        if (c == '(' || c == '[' || c == '{') {
+            s.push(c);
+        } else if (c == ')' || c == ']' || c == '}') {
+            if (s.empty()) return false;
+            char top = s.top();
+            if ((c == ')' && top != '(') || 
+                (c == ']' && top != '[') || 
+                (c == '}' && top != '{')) {
+                return false;
+            }
+            s.pop();
+        }
+    }
+    return s.empty();
+}
+
+string validateBracketsWithError(const string& expr) {
+    stack<pair<char, int>> s;
+    for (int i = 0; i < expr.length(); i++) {
+        char c = expr[i];
+        if (c == '(' || c == '[' || c == '{') {
+            s.push({c, i});
+        } else if (c == ')' || c == ']' || c == '}') {
+            if (s.empty()) {
+                return "Error at position " + to_string(i) + ": unexpected '" + c + "' (no matching opening bracket)";
+            }
+            pair<char, int> top = s.top();
+            if ((c == ')' && top.first != '(') || 
+                (c == ']' && top.first != '[') || 
+                (c == '}' && top.first != '{')) {
+                return "Error at position " + to_string(i) + ": expected '" + 
+                       (c == ')' ? '(' : c == ']' ? '[' : '{') + 
+                       "' but found '" + top.first + "'";
+            }
+            s.pop();
+        }
+    }
+    if (!s.empty()) {
+        return "Error: " + to_string(s.size()) + " unmatched opening bracket(s) remaining";
+    }
+    return "Brackets are valid";
+}
+
+// ========== Postfix Evaluation ==========
+int evaluatePostfix(const string& expr) {
+    stack<int> s;
+    stringstream ss(expr);
+    string token;
+    
+    while (ss >> token) {
+        if (isdigit(token[0]) || (token[0] == '-' && token.length() > 1)) {
+            s.push(stoi(token));
+        } else if (isOperator(token[0])) {
+            if (s.size() < 2) {
+                cout << "Error: Invalid postfix expression" << endl;
+                return 0;
+            }
+            int val2 = s.top(); s.pop();
+            int val1 = s.top(); s.pop();
+            
+            switch (token[0]) {
+                case '+': s.push(val1 + val2); break;
+                case '-': s.push(val1 - val2); break;
+                case '*': s.push(val1 * val2); break;
+                case '/': s.push(val1 / val2); break;
+            }
+        }
+    }
+    
+    if (s.size() != 1) {
+        cout << "Error: Invalid postfix expression" << endl;
+        return 0;
+    }
+    
+    return s.top();
+}
+
+// ========== Infix to Postfix (Shunting Yard) ==========
+string infixToPostfix(const string& expr) {
+    stack<char> s;
+    string result = "";
+    
+    for (int i = 0; i < expr.length(); i++) {
+        char c = expr[i];
+        
+        if (c == ' ') continue;
+        
+        if (isdigit(c)) {
+            result += c;
+            while (i + 1 < expr.length() && isdigit(expr[i + 1])) {
+                i++;
+                result += expr[i];
+            }
+            result += " ";
+        } else if (c == '(') {
+            s.push(c);
+        } else if (c == ')') {
+            while (!s.empty() && s.top() != '(') {
+                result += s.top();
+                result += " ";
+                s.pop();
+            }
+            if (!s.empty() && s.top() == '(') {
+                s.pop();
+            }
+        } else if (isOperator(c)) {
+            while (!s.empty() && getPrecedence(s.top()) >= getPrecedence(c)) {
+                result += s.top();
+                result += " ";
+                s.pop();
+            }
+            s.push(c);
+        }
+    }
+    
+    while (!s.empty()) {
+        result += s.top();
+        result += " ";
+        s.pop();
+    }
+    
+    // Remove trailing space
+    if (result.length() > 0 && result[result.length() - 1] == ' ') {
+        result = result.substr(0, result.length() - 1);
+    }
+    
+    return result;
+}
+
+// ========== Main Menu ==========
+void evaluatePostfixMenu() {
+    cout << "\n=== Evaluate Postfix Expression ===" << endl;
+    cout << "Enter postfix expression (e.g., '3 4 +'): ";
+    string expr;
+    getline(cin, expr);
+    
+    int result = evaluatePostfix(expr);
+    cout << "Result: " << result << endl;
+}
+
+void convertInfixToPostfixMenu() {
+    cout << "\n=== Convert Infix to Postfix ===" << endl;
+    cout << "Enter infix expression (e.g., '(3 + 4) * 2'): ";
+    string expr;
+    getline(cin, expr);
+    
+    if (!isValidBrackets(expr)) {
+        cout << "Error: Unbalanced brackets!" << endl;
+        string error = validateBracketsWithError(expr);
+        cout << error << endl;
+        return;
+    }
+    
+    string postfix = infixToPostfix(expr);
+    cout << "Postfix: " << postfix << endl;
+}
+
+void evaluateInfixMenu() {
+    cout << "\n=== Evaluate Infix Expression ===" << endl;
+    cout << "Enter infix expression (e.g., '(3 + 4) * 2'): ";
+    string expr;
+    getline(cin, expr);
+    
+    if (!isValidBrackets(expr)) {
+        cout << "Error: Unbalanced brackets!" << endl;
+        string error = validateBracketsWithError(expr);
+        cout << error << endl;
+        return;
+    }
+    
+    string postfix = infixToPostfix(expr);
+    cout << "Postfix: " << postfix << endl;
+    
+    int result = evaluatePostfix(postfix);
+    cout << "Result: " << result << endl;
+}
+
+void validateBracketsMenu() {
+    cout << "\n=== Validate Brackets ===" << endl;
+    cout << "Enter expression: ";
+    string expr;
+    getline(cin, expr);
+    
+    string result = validateBracketsWithError(expr);
+    cout << result << endl;
+}
+
+void testPostfixEvaluation() {
+    cout << "\n=== Testing Postfix Evaluation (5 expressions) ===" << endl;
+    
+    vector<string> tests = {
+        "3 4 +",
+        "5 1 2 + 4 * + 3 -",
+        "2 3 * 4 +",
+        "10 2 /",
+        "7 3 + 2 *"
+    };
+    
+    vector<int> expected = {7, 25, 10, 5, 20};
+    
+    for (size_t i = 0; i < tests.size(); i++) {
+        int result = evaluatePostfix(tests[i]);
+        cout << "Expression: \"" << tests[i] << "\" = " << result;
+        if (result == expected[i]) {
+            cout << " ✓" << endl;
+        } else {
+            cout << " ✗ (expected " << expected[i] << ")" << endl;
+        }
+    }
+}
+
+void testInfixToPostfix() {
+    cout << "\n=== Testing Infix to Postfix Conversion ===" << endl;
+    
+    vector<string> infixTests = {
+        "3 + 4",
+        "(3 + 4) * 2",
+        "2 * 3 + 4",
+        "2 * (3 + 4)",
+        "(1 + 2) * (3 + 4)"
+    };
+    
+    vector<string> expected = {
+        "3 4 +",
+        "3 4 + 2 *",
+        "2 3 * 4 +",
+        "2 3 4 + *",
+        "1 2 + 3 4 + *"
+    };
+    
+    for (size_t i = 0; i < infixTests.size(); i++) {
+        string postfix = infixToPostfix(infixTests[i]);
+        cout << "Infix: \"" << infixTests[i] << "\" -> Postfix: \"" << postfix;
+        if (postfix == expected[i]) {
+            cout << " ✓" << endl;
+        } else {
+            cout << " ✗ (expected \"" << expected[i] << "\")" << endl;
+        }
+    }
+}
+
+void testFullPipeline() {
+    cout << "\n=== Testing Full Pipeline (Infix -> Postfix -> Evaluate) ===" << endl;
+    
+    vector<string> tests = {
+        "(3 + 4) * 2",
+        "2 * 3 + 4",
+        "(1 + 2) * 3",
+        "10 / 2 + 5",
+        "(5 + 3) * (2 + 1)"
+    };
+    
+    vector<int> expected = {14, 10, 9, 10, 24};
+    
+    for (size_t i = 0; i < tests.size(); i++) {
+        if (!isValidBrackets(tests[i])) {
+            cout << "Expression: \"" << tests[i] << "\" - Error: Unbalanced brackets" << endl;
+            continue;
+        }
+        
+        string postfix = infixToPostfix(tests[i]);
+        int result = evaluatePostfix(postfix);
+        
+        cout << "Infix: \"" << tests[i] << "\"";
+        cout << " -> Postfix: \"" << postfix << "\"";
+        cout << " -> Result: " << result;
+        if (result == expected[i]) {
+            cout << " ✓" << endl;
+        } else {
+            cout << " ✗ (expected " << expected[i] << ")" << endl;
+        }
+    }
+}
+
+int main() {
+    cout << "=== Expression Engine ===" << endl;
+    cout << "Supports: +, -, *, / with parentheses" << endl;
+    
+    // Run tests first
+    testPostfixEvaluation();
+    testInfixToPostfix();
+    testFullPipeline();
+    
+    int choice;
+    do {
+        cout << "\n==================== MENU ====================" << endl;
+        cout << "(1) Evaluate a postfix expression" << endl;
+        cout << "(2) Convert infix to postfix" << endl;
+        cout << "(3) Evaluate an infix expression (convert then evaluate)" << endl;
+        cout << "(4) Validate brackets" << endl;
+        cout << "(5) Exit" << endl;
+        cout << "Choose option: ";
+        cin >> choice;
+        
+        if (choice == 1) {
+            evaluatePostfixMenu();
+        } else if (choice == 2) {
+            convertInfixToPostfixMenu();
+        } else if (choice == 3) {
+            evaluateInfixMenu();
+        } else if (choice == 4) {
+            validateBracketsMenu();
+        } else if (choice == 5) {
+            cout << "Exiting..." << endl;
+        } else {
+            cout << "Invalid choice! Please try again." << endl;
+        }
+    } while (choice != 5);
+    
+    return 0;
+}

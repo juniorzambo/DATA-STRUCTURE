@@ -1,0 +1,388 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <random>
+#include <iomanip>
+
+using namespace std;
+
+/*=====================================================
+    SLOT STATUS
+=====================================================*/
+
+enum SlotStatus {
+    EMPTY,
+    OCCUPIED,
+    DELETED
+};
+
+/*=====================================================
+    ENTRY
+=====================================================*/
+
+struct Entry {
+    int key;
+    string value;
+    SlotStatus status;
+
+    Entry()
+    {
+        key = 0;
+        value = "";
+        status = EMPTY;
+    }
+};
+
+/*=====================================================
+    PROBING STRATEGIES
+=====================================================*/
+
+enum ProbingType {
+    LINEAR,
+    QUADRATIC,
+    DOUBLE_HASH
+};
+
+/*=====================================================
+    HASH TABLE
+=====================================================*/
+
+class OpenAddressingHashTable {
+private:
+
+    vector<Entry> table;
+
+    int tableSize;
+    int elementCount;
+
+    long long totalProbes;
+    int longestProbe;
+
+    ProbingType strategy;
+
+    int h1(int key) const
+    {
+        return key % tableSize;
+    }
+
+    int h2(int key) const
+    {
+        return 7 - (key % 7);
+    }
+
+    int probeIndex(int key, int i) const
+    {
+        int hash = h1(key);
+
+        switch(strategy)
+        {
+            case LINEAR:
+                return (hash + i) % tableSize;
+
+            case QUADRATIC:
+                return (hash + i * i) % tableSize;
+
+            case DOUBLE_HASH:
+                return (hash + i * h2(key)) % tableSize;
+        }
+
+        return hash;
+    }
+
+public:
+
+    OpenAddressingHashTable(
+        int size,
+        ProbingType type)
+    {
+        tableSize = size;
+        strategy = type;
+        elementCount = 0;
+
+        totalProbes = 0;
+        longestProbe = 0;
+
+        table.resize(tableSize);
+    }
+
+    void clear()
+    {
+        table.clear();
+        table.resize(tableSize);
+
+        elementCount = 0;
+        totalProbes = 0;
+        longestProbe = 0;
+    }
+
+    void resetProbeCounter()
+    {
+        totalProbes = 0;
+        longestProbe = 0;
+    }
+
+    bool insert(int key, string value)
+    {
+        int probes = 0;
+
+        for(int i = 0; i < tableSize; i++)
+        {
+            probes++;
+
+            int index = probeIndex(key, i);
+
+            if(table[index].status == EMPTY ||
+               table[index].status == DELETED)
+            {
+                table[index].key = key;
+                table[index].value = value;
+                table[index].status = OCCUPIED;
+
+                elementCount++;
+
+                totalProbes += probes;
+
+                if(probes > longestProbe)
+                    longestProbe = probes;
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    bool search(int key, string& value)
+    {
+        for(int i = 0; i < tableSize; i++)
+        {
+            int index = probeIndex(key, i);
+
+            if(table[index].status == EMPTY)
+                return false;
+
+            if(table[index].status == OCCUPIED &&
+               table[index].key == key)
+            {
+                value = table[index].value;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    bool remove(int key)
+    {
+        for(int i = 0; i < tableSize; i++)
+        {
+            int index = probeIndex(key, i);
+
+            if(table[index].status == EMPTY)
+                return false;
+
+            if(table[index].status == OCCUPIED &&
+               table[index].key == key)
+            {
+                table[index].status = DELETED;
+                elementCount--;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    void display()
+    {
+        cout << "\nHash Table\n";
+
+        for(int i = 0; i < tableSize; i++)
+        {
+            if(table[i].status == OCCUPIED)
+            {
+                cout << setw(3)
+                     << i
+                     << " : "
+                     << table[i].key
+                     << " -> "
+                     << table[i].value
+                     << endl;
+            }
+        }
+    }
+
+    long long getTotalProbes() const
+    {
+        return totalProbes;
+    }
+
+    double averageProbes() const
+    {
+        if(elementCount == 0)
+            return 0;
+
+        return (double)totalProbes / elementCount;
+    }
+
+    int getLongestProbe() const
+    {
+        return longestProbe;
+    }
+};
+
+/*=====================================================
+    TEST DRIVER
+=====================================================*/
+
+int main()
+{
+    const int TABLE_SIZE = 101;
+    const int INSERTIONS = 70;
+
+    random_device rd;
+    mt19937 gen(rd());
+
+    uniform_int_distribution<int>
+        dist(1, 100000);
+
+    vector<int> keys;
+
+    for(int i = 0; i < INSERTIONS; i++)
+    {
+        keys.push_back(dist(gen));
+    }
+
+    cout << "========================================\n";
+    cout << "PROBING STRATEGY COMPARISON\n";
+    cout << "========================================\n\n";
+
+    vector<pair<string, ProbingType>> tests =
+    {
+        {"Linear Probing", LINEAR},
+        {"Quadratic Probing", QUADRATIC},
+        {"Double Hashing", DOUBLE_HASH}
+    };
+
+    cout << left
+         << setw(22) << "Strategy"
+         << setw(18) << "Total Probes"
+         << setw(20) << "Avg Probes"
+         << setw(20) << "Longest Probe"
+         << endl;
+
+    cout << string(80, '-') << endl;
+
+    for(auto& test : tests)
+    {
+        OpenAddressingHashTable table(
+            TABLE_SIZE,
+            test.second);
+
+        table.resetProbeCounter();
+
+        for(int key : keys)
+        {
+            table.insert(
+                key,
+                "Value_" + to_string(key));
+        }
+
+        cout << setw(22)
+             << test.first
+
+             << setw(18)
+             << table.getTotalProbes()
+
+             << setw(20)
+             << fixed
+             << setprecision(2)
+             << table.averageProbes()
+
+             << setw(20)
+             << table.getLongestProbe()
+
+             << endl;
+    }
+
+    cout << "\n========================================\n";
+    cout << "DELETION TEST\n";
+    cout << "========================================\n";
+
+    OpenAddressingHashTable testTable(
+        TABLE_SIZE,
+        DOUBLE_HASH);
+
+    vector<int> insertedKeys;
+
+    for(int i = 0; i < 50; i++)
+    {
+        int key = dist(gen);
+
+        insertedKeys.push_back(key);
+
+        testTable.insert(
+            key,
+            "Item_" + to_string(key));
+    }
+
+    cout << "\nDeleting first 20 keys...\n";
+
+    for(int i = 0; i < 20; i++)
+    {
+        testTable.remove(insertedKeys[i]);
+    }
+
+    cout << "\nSearching existing keys:\n";
+
+    for(int i = 20; i < 30; i++)
+    {
+        string value;
+
+        bool found =
+            testTable.search(
+                insertedKeys[i],
+                value);
+
+        cout << insertedKeys[i]
+             << " -> "
+             << (found ? "FOUND" : "NOT FOUND")
+             << endl;
+    }
+
+    cout << "\nSearching deleted keys:\n";
+
+    for(int i = 0; i < 10; i++)
+    {
+        string value;
+
+        bool found =
+            testTable.search(
+                insertedKeys[i],
+                value);
+
+        cout << insertedKeys[i]
+             << " -> "
+             << (found ? "FOUND" : "NOT FOUND")
+             << endl;
+    }
+
+    cout << "\nSearching never-inserted keys:\n";
+
+    for(int i = 0; i < 10; i++)
+    {
+        int key = 1000000 + i;
+
+        string value;
+
+        bool found =
+            testTable.search(key, value);
+
+        cout << key
+             << " -> "
+             << (found ? "FOUND" : "NOT FOUND")
+             << endl;
+    }
+
+    return 0;
+}
